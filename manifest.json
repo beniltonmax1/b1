@@ -1,0 +1,21 @@
+{
+  "name": "Gabarito Fácil - Corretor de Provas",
+  "short_name": "Gabarito Fácil",
+  "description": "Corrija gabaritos de múltipla escolha pela câmera do celular, 100% offline e gratuito.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1d4ed8",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

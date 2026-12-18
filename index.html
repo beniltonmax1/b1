@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="description" content="Aplicativo gratuito e offline para professores corrigirem gabaritos de múltipla escolha pela câmera do celular.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Gabarito Fácil — Corretor de Provas Offline</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Cabeçalho superior (oculto na impressão) -->
+  <header class="topo-app no-print">
+    <div class="topo-conteudo">
+      <div class="marca-app">
+        <img src="./icon.svg" alt="" class="logo-app" width="34" height="34">
+        <div>
+          <h1 class="titulo-app">Gabarito Fácil</h1>
+          <p id="subtitulo-prova-ativa" class="subtitulo-app">10 questões • A–D • Nota máx. 10,0</p>
+        </div>
+      </div>
+      <span id="badge-offline" class="badge-status-app" title="Os dados ficam salvos localmente neste aparelho">Offline pronto</span>
+    </div>
+  </header>
+
+  <main class="conteudo-principal">
+    <!-- ====================================================================
+         ABA 1 — CONFIGURAR
+         ==================================================================== -->
+    <section id="aba-configurar" class="aba-tela ativa no-print" role="tabpanel" aria-label="Configurar prova">
+      <!-- Dados da Escola e Prova -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <h2>Dados da Prova</h2>
+          <span class="chip-info">Salvamento automático</span>
+        </div>
+
+        <div class="grid-form">
+          <div class="campo-form campo-cheio">
+            <label for="cfg-escola">Escola / Instituição</label>
+            <input type="text" id="cfg-escola" placeholder="Ex: E.E. Professor Paulo Freire" autocomplete="organization">
+          </div>
+
+          <div class="campo-form">
+            <label for="cfg-disciplina">Disciplina</label>
+            <input type="text" id="cfg-disciplina" placeholder="Ex: Matemática">
+          </div>
+
+          <div class="campo-form">
+            <label for="cfg-turma">Turma</label>
+            <input type="text" id="cfg-turma" placeholder="Ex: 9º Ano A">
+          </div>
+
+          <div class="campo-form campo-cheio">
+            <label for="cfg-avaliacao">Nome da Prova / Avaliação</label>
+            <input type="text" id="cfg-avaliacao" placeholder="Ex: Avaliação Bimestral 1">
+          </div>
+
+          <div class="campo-form">
+            <label for="cfg-num-questoes">Quantidade de Questões (5 a 30)</label>
+            <div class="controle-stepper">
+              <button type="button" id="btn-menos-questoes" class="btn-stepper" aria-label="Diminuir questões">−</button>
+              <input type="number" id="cfg-num-questoes" min="5" max="30" value="10" inputmode="numeric">
+              <button type="button" id="btn-mais-questoes" class="btn-stepper" aria-label="Aumentar questões">+</button>
+            </div>
+          </div>
+
+          <div class="campo-form">
+            <label for="cfg-nota-maxima">Nota Máxima</label>
+            <input type="number" id="cfg-nota-maxima" min="0.5" max="1000" step="0.5" value="10.0" inputmode="decimal">
+          </div>
+
+          <div class="campo-form campo-cheio">
+            <span class="rotulo-grupo">Alternativas por Questão</span>
+            <div class="grupo-segmentado" role="radiogroup" aria-label="Alternativas por questão">
+              <button type="button" class="btn-segmento ativo" data-alternativas="4" aria-pressed="true">4 opções (A–D)</button>
+              <button type="button" class="btn-segmento" data-alternativas="5" aria-pressed="false">5 opções (A–E)</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Gabarito Oficial Interativo -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Gabarito Oficial</h2>
+            <p id="resumo-gabarito-oficial" class="texto-apoio">0 de 10 questões preenchidas</p>
+          </div>
+          <button type="button" id="btn-limpar-gabarito" class="btn btn-fantasma btn-pequeno">Limpar</button>
+        </div>
+
+        <p class="dica-suave">Toque na alternativa correta de cada questão. Toque novamente para desmarcar.</p>
+        <div id="grade-gabarito-oficial" class="grade-gabarito"></div>
+      </article>
+
+      <!-- Lista de Alunos da Turma -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Lista de Alunos</h2>
+            <p id="contagem-alunos" class="texto-apoio">0 alunos cadastrados</p>
+          </div>
+          <button type="button" id="btn-limpar-alunos" class="btn btn-fantasma btn-pequeno">Limpar lista</button>
+        </div>
+
+        <form id="form-adicionar-aluno" class="linha-adicionar">
+          <input type="text" id="input-novo-aluno" placeholder="Nome completo do aluno" aria-label="Nome do aluno">
+          <button type="submit" class="btn btn-primario">Adicionar</button>
+        </form>
+
+        <details class="bloco-colar-alunos">
+          <summary>Colar vários nomes de uma vez (um por linha)</summary>
+          <div class="bloco-colar-conteudo">
+            <textarea id="textarea-lote-alunos" rows="5" placeholder="Ana Clara Silva&#10;Bruno Oliveira&#10;Carlos Eduardo Souza"></textarea>
+            <button type="button" id="btn-importar-alunos" class="btn btn-secundario btn-cheio">Importar Nomes da Lista</button>
+          </div>
+        </details>
+
+        <ul id="lista-alunos" class="lista-alunos"></ul>
+      </article>
+
+      <!-- Integração com Google Planilhas (Etapa 2 — Google Apps Script) -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Google Planilhas (Apps Script)</h2>
+            <p class="texto-apoio">Sincronize alunos, gabarito e notas quando houver internet</p>
+          </div>
+          <span id="badge-status-planilha" class="chip-info">Opcional</span>
+        </div>
+
+        <details id="detalhes-integracao" class="bloco-integracao" open>
+          <summary>Configuração da conexão com a Planilha</summary>
+          <div class="bloco-integracao-conteudo">
+            <div class="campo-form">
+              <label for="cfg-url-apps-script">URL do Google Apps Script (termina em /exec)</label>
+              <input type="url" id="cfg-url-apps-script" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+            </div>
+
+            <div class="campo-form">
+              <label for="cfg-chave-acesso">Chave de acesso (opcional — deixe em branco se não usar senha)</label>
+              <div class="linha-senha">
+                <input type="password" id="cfg-chave-acesso" placeholder="Mesma chaveAcesso da aba Config na planilha" autocomplete="off">
+                <button type="button" id="btn-mostrar-chave" class="btn btn-fantasma btn-pequeno" aria-pressed="false">Mostrar</button>
+              </div>
+            </div>
+
+            <label class="checkbox-linha" for="cfg-auto-atualizar">
+              <input type="checkbox" id="cfg-auto-atualizar" checked>
+              <span>Atualizar automaticamente da planilha ao abrir (quando houver internet)</span>
+            </label>
+
+            <div class="acoes-integracao">
+              <button type="button" id="btn-puxar-planilha" class="btn btn-primario btn-grande">
+                Atualizar dados da Planilha (Planilha → App)
+              </button>
+              <button type="button" id="btn-enviar-config-planilha" class="btn btn-secundario">
+                Enviar Config/Gabarito para a Planilha
+              </button>
+            </div>
+
+            <div id="status-sincronizacao-config" class="status-sincronizacao" aria-live="polite">
+              Nenhuma sincronização realizada ainda. O app funciona normalmente offline.
+            </div>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <!-- ====================================================================
+         ABA 2 — GERAR FOLHA
+         ==================================================================== -->
+    <section id="aba-folha" class="aba-tela" role="tabpanel" aria-label="Gerar folha de gabarito">
+      <article class="card no-print">
+        <div class="card-cabecalho">
+          <h2>Folha de Gabarito (Papel A4)</h2>
+          <span id="badge-resumo-folha" class="chip-info">10 questões</span>
+        </div>
+
+        <div class="campo-form">
+          <span class="rotulo-grupo">Quantidade de folhas por página A4</span>
+          <div class="grupo-segmentado" role="radiogroup" aria-label="Folhas por página">
+            <button type="button" class="btn-segmento ativo" data-modo-folha="1-por-pagina" aria-pressed="true">1 folha por A4</button>
+            <button type="button" class="btn-segmento" data-modo-folha="2-por-pagina" aria-pressed="false">2 folhas por A4 (economia)</button>
+          </div>
+        </div>
+
+        <div class="acoes-folha">
+          <button type="button" id="btn-imprimir-folha" class="btn btn-primario btn-grande">
+            Imprimir / Salvar PDF
+          </button>
+          <button type="button" id="btn-baixar-png-folha" class="btn btn-secundario btn-grande">
+            Baixar Imagem (PNG)
+          </button>
+        </div>
+
+        <p class="dica-suave">
+          <strong>Dica de impressão:</strong> use papel A4, orientação Retrato e mantenha os <strong>4 quadrados pretos dos cantos</strong> nítidos e sem cortes — eles permitem o alinhamento automático pela câmera.
+        </p>
+      </article>
+
+      <!-- Folha A4 real (visível na tela e exclusiva na impressão) -->
+      <div id="area-impressao" class="container-preview-a4">
+        <canvas id="canvas-folha-a4" class="canvas-folha-a4" aria-label="Pré-visualização da folha de gabarito em papel A4"></canvas>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ABA 3 — CORRIGIR (CÂMERA)
+         ==================================================================== -->
+    <section id="aba-corrigir" class="aba-tela no-print" role="tabpanel" aria-label="Corrigir gabarito pela câmera">
+      <!-- Alerta caso o gabarito oficial esteja incompleto -->
+      <div id="aviso-gabarito-incompleto" class="aviso-alerta oculto">
+        <div>
+          <strong>Gabarito oficial incompleto:</strong> <span id="texto-aviso-gabarito"></span>
+        </div>
+        <button type="button" id="btn-ir-configurar-gabarito" class="btn btn-pequeno btn-secundario">Preencher agora</button>
+      </div>
+
+      <!-- Seleção do Aluno -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <h2>1. Selecionar Aluno</h2>
+          <span id="badge-aluno-selecionado" class="chip-info">Opcional</span>
+        </div>
+
+        <div class="grid-form">
+          <div class="campo-form campo-cheio">
+            <label for="select-aluno-corrigir">Aluno cadastrado na turma</label>
+            <select id="select-aluno-corrigir">
+              <option value="">— Selecione um aluno da lista —</option>
+            </select>
+          </div>
+
+          <div class="campo-form campo-cheio">
+            <label for="input-aluno-rapido">Ou digite o nome rapidamente</label>
+            <input type="text" id="input-aluno-rapido" placeholder="Ex: Maria Clara (sobrescreve a lista se preenchido)">
+          </div>
+        </div>
+      </article>
+
+      <!-- ETAPA A: CAPTURA (CÂMERA AO VIVO OU FOTO DO CELULAR) -->
+      <article id="etapa-captura" class="card">
+        <div class="card-cabecalho">
+          <h2>2. Capturar Gabarito</h2>
+          <span class="chip-info">Câmera ou foto</span>
+        </div>
+
+        <div id="erro-camera" class="aviso-erro oculto" role="alert"></div>
+
+        <!-- Botões principais de captura -->
+        <div id="botoes-captura" class="acoes-captura">
+          <button type="button" id="btn-abrir-camera" class="btn btn-primario btn-grande">
+            Abrir Câmera ao Vivo
+          </button>
+
+          <button type="button" id="btn-escolher-foto" class="btn btn-destaque btn-grande">
+            Tirar / Escolher Foto do Celular
+          </button>
+
+          <input type="file" id="input-foto-arquivo" accept="image/*" capture="environment" class="input-arquivo-oculto">
+        </div>
+
+        <!-- Câmera ao vivo com moldura guia -->
+        <div id="box-camera-ao-vivo" class="box-camera oculto">
+          <div class="visor-camera">
+            <video id="video-camera" autoplay playsinline muted></video>
+            <!-- Moldura guia para alinhar os 4 quadrados pretos -->
+            <div class="moldura-guia-overlay" aria-hidden="true">
+              <div class="moldura-caixa">
+                <span class="canto-guia canto-tl"></span>
+                <span class="canto-guia canto-tr"></span>
+                <span class="canto-guia canto-br"></span>
+                <span class="canto-guia canto-bl"></span>
+              </div>
+              <p class="moldura-legenda">Encaixe os 4 quadrados pretos nos cantos da moldura</p>
+            </div>
+          </div>
+
+          <div class="acoes-camera-live">
+            <button type="button" id="btn-capturar-foto" class="btn btn-sucesso btn-grande">Capturar Foto</button>
+            <button type="button" id="btn-fechar-camera" class="btn btn-fantasma btn-grande">Cancelar</button>
+          </div>
+        </div>
+
+        <p class="dica-suave">
+          Fotografe a folha em um local bem iluminado, de frente para o papel, garantindo que os <strong>4 quadrados pretos</strong> apareçam inteiros na imagem.
+        </p>
+      </article>
+
+      <!-- ETAPA B: AJUSTE MANUAL DOS 4 CANTOS -->
+      <article id="etapa-ajuste-cantos" class="card oculto">
+        <div class="card-cabecalho">
+          <h2>2. Conferir / Ajustar os 4 Cantos</h2>
+          <button type="button" id="btn-nova-foto-ajuste" class="btn btn-fantasma btn-pequeno">Nova foto</button>
+        </div>
+
+        <div id="status-deteccao-cantos" class="aviso-info"></div>
+
+        <p class="dica-suave">
+          Arraste cada círculo numerado (<strong>1, 2, 3, 4</strong>) até o <strong>centro</strong> de cada quadrado preto nos cantos da folha. Uma lupa aparece automaticamente ao arrastar.
+        </p>
+
+        <div id="wrapper-ajuste-cantos" class="wrapper-canvas-interativo">
+          <canvas id="canvas-ajuste-cantos" class="canvas-interativo"></canvas>
+        </div>
+
+        <div class="acoes-ajuste">
+          <button type="button" id="btn-confirmar-cantos" class="btn btn-primario btn-grande">
+            Alinhar e Ler Gabarito
+          </button>
+          <button type="button" id="btn-redetectar-cantos" class="btn btn-secundario">
+            Detectar Cantos Novamente
+          </button>
+        </div>
+      </article>
+
+      <!-- ETAPA C: CONFERÊNCIA VISUAL E SALVAMENTO -->
+      <article id="etapa-conferencia" class="card oculto">
+        <div class="card-cabecalho">
+          <h2>3. Conferência Visual</h2>
+          <button type="button" id="btn-voltar-cantos" class="btn btn-secundario btn-pequeno">Ajustar cantos</button>
+        </div>
+
+        <!-- Painel de nota recalculada em tempo real -->
+        <div class="painel-nota-ao-vivo">
+          <div class="nota-destaque-bloco">
+            <span class="nota-rotulo">Nota Calculada</span>
+            <strong id="conf-nota-valor" class="nota-valor">0,00</strong>
+          </div>
+          <div class="nota-detalhes-bloco">
+            <p id="conf-aluno-nome" class="conf-aluno-titulo">Aluno sem nome</p>
+            <p id="conf-acertos-resumo" class="conf-acertos-texto">0 de 10 acertos</p>
+            <div class="legenda-cores">
+              <span class="legenda-item"><i class="ponto ponto-verde"></i>Acerto</span>
+              <span class="legenda-item"><i class="ponto ponto-vermelho"></i>Erro</span>
+              <span class="legenda-item"><i class="ponto ponto-amarelo"></i>Branco / Dupla</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Imagem retificada com sobreposição das bolinhas lidas -->
+        <div class="wrapper-conferencia-img">
+          <canvas id="canvas-conferencia" class="canvas-conferencia"></canvas>
+        </div>
+
+        <!-- Correção manual rápida questão por questão -->
+        <div class="bloco-revisao-questoes">
+          <h3>Revisar ou corrigir respostas manualmente</h3>
+          <p class="dica-suave">Toque em qualquer alternativa abaixo para corrigir uma leitura antes de salvar. A nota e a imagem atualizam na hora.</p>
+          <div id="lista-conferencia-questoes" class="lista-conferencia"></div>
+        </div>
+
+        <!-- Confirmação final -->
+        <div class="acoes-conferencia-final">
+          <button type="button" id="btn-salvar-nota" class="btn btn-sucesso btn-grande">
+            Confirmar e Salvar Nota
+          </button>
+          <button type="button" id="btn-descartar-leitura" class="btn btn-fantasma">
+            Descartar e Nova Foto
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- ====================================================================
+         ABA 4 — RESULTADOS
+         ==================================================================== -->
+    <section id="aba-resultados" class="aba-tela no-print" role="tabpanel" aria-label="Resultados salvos">
+      <!-- Cartões de Resumo -->
+      <div class="grid-kpis">
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Provas Corrigidas</span>
+          <strong id="res-total" class="kpi-valor">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Média da Turma</span>
+          <strong id="res-media" class="kpi-valor">—</strong>
+        </div>
+        <div class="kpi-card kpi-verde">
+          <span class="kpi-rotulo">Maior Nota</span>
+          <strong id="res-maior" class="kpi-valor">—</strong>
+        </div>
+        <div class="kpi-card kpi-alerta">
+          <span class="kpi-rotulo">Menor Nota</span>
+          <strong id="res-menor" class="kpi-valor">—</strong>
+        </div>
+      </div>
+
+      <!-- Barra de Ações -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <h2>Provas Salvas no Aparelho</h2>
+          <span id="badge-pendentes-cabecalho" class="chip-info">0 pendentes</span>
+        </div>
+
+        <div id="banner-pendentes-envio" class="banner-pendentes oculto">
+          <span id="texto-pendentes-envio">0 provas pendentes de envio para o Google Planilhas.</span>
+        </div>
+
+        <div class="acoes-resultados">
+          <button type="button" id="btn-enviar-pendentes" class="btn btn-destaque btn-grande">
+            Enviar pendentes para a Planilha
+          </button>
+          <button type="button" id="btn-exportar-csv" class="btn btn-primario btn-grande">
+            Exportar CSV (Excel / Planilhas)
+          </button>
+          <button type="button" id="btn-limpar-resultados" class="btn btn-perigo-suave">
+            Limpar Resultados
+          </button>
+        </div>
+
+        <div id="status-envio-resultados" class="status-sincronizacao oculto" aria-live="polite"></div>
+
+        <p class="dica-suave">
+          As notas ficam salvas no aparelho mesmo sem internet. Quando estiver online, toque em <strong>Enviar pendentes para a Planilha</strong> ou use <strong>Exportar CSV</strong> como backup local.
+        </p>
+
+        <div id="lista-resultados" class="lista-resultados"></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Menu fixo inferior para celular (oculto na impressão) -->
+  <nav class="nav-inferior no-print" aria-label="Navegação principal">
+    <button type="button" class="nav-item ativo" data-ir-aba="configurar" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.03 7.03 0 0 0-1.73-1l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.19.59-1.73 1l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1.01c.54.41 1.12.75 1.73 1l.38 2.65c.05.24.25.41.49.41h4c.24 0 .44-.17.49-.41l.38-2.65c.61-.25 1.19-.59 1.73-1l2.49 1.01a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.66z"/></svg>
+      <span>Configurar</span>
+    </button>
+
+    <button type="button" class="nav-item" data-ir-aba="folha">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/></svg>
+      <span>Gerar Folha</span>
+    </button>
+
+    <button type="button" class="nav-item" data-ir-aba="corrigir">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+      <span>Corrigir</span>
+    </button>
+
+    <button type="button" class="nav-item" data-ir-aba="resultados">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+      <span>Resultados</span>
+      <em id="badge-nav-resultados" class="nav-badge oculto">0</em>
+    </button>
+  </nav>
+
+  <!-- Notificações rápidas (toast) -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Scripts puros sem dependências externas -->
+  <script src="./omr.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

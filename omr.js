@@ -141,6 +141,7 @@
       innerRight,
       innerTop,
       innerBottom,
+      colunas: colunasConfig,
       cabecalhosColuna,
       questoes
     };
@@ -209,6 +210,15 @@
 
     for (let i = 0; i < layout.questoes.length; i++) {
       const q = layout.questoes[i];
+
+      // Linhas alternadas (zebradas) em cinza muito claro para o aluno não pular linha
+      // Mantém margem branca pura ao redor dos 4 quadrados pretos e interior branco nas bolinhas
+      if (q.linha % 2 === 1 && layout.colunas && layout.colunas[q.coluna]) {
+        const col = layout.colunas[q.coluna];
+        const faixaH = Math.max(q.bolinhas[0].raio * 2 + 6, layout.rowStep * 0.88);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(col.x - 4, q.y - faixaH / 2, col.largura + 8, faixaH);
+      }
 
       // Número da questão (ex: 01, 02...)
       ctx.fillStyle = '#0f172a';
@@ -319,12 +329,12 @@
   }
 
   /**
-   * Desenha a página A4 completa pronta para impressão (1 ou 2 folhas por página).
+   * Desenha a página A4 completa pronta para impressão (1, 2 ou 4 folhas por página).
    * Resolução fixa de 1240x1754px (proporção exata A4 210x297mm em 150 DPI).
    *
    * @param {HTMLCanvasElement} canvas Canvas destino
-   * @param {Object} config Configuração da prova
-   * @param {'1-por-pagina'|'2-por-pagina'} modo Modo de impressão
+   * @param {Object} config Configuração da prova (escola, professor, disciplina, turma, avaliacao...)
+   * @param {'1-por-pagina'|'2-por-pagina'|'4-por-pagina'} modo Modo de impressão
    */
   function desenharFolhaA4(canvas, config, modo) {
     const W = 1240;
@@ -338,13 +348,51 @@
 
     const layout = obterLayoutOMR(config.numQuestoes, config.numAlternativas);
     const escola = (config.escola || 'ESCOLA / INSTITUIÇÃO').trim();
+    const professor = (config.professor || '').trim();
     const disciplina = (config.disciplina || 'Disciplina').trim();
     const turma = (config.turma || 'Turma').trim();
     const avaliacao = (config.avaliacao || 'Avaliação').trim();
+    const dadosCab = { escola, professor, disciplina, turma, avaliacao };
 
-    if (modo === '2-por-pagina') {
+    if (modo === '4-por-pagina') {
+      // Grade 2x2 (4 cartões compactos por folha A4, ideal para até 10–12 questões)
+      const cardW = 584;
+      const cardH = 836;
+      const posicoes = [
+        { x: 18, y: 20 },
+        { x: 638, y: 20 },
+        { x: 18, y: 898 },
+        { x: 638, y: 898 }
+      ];
+
+      for (let i = 0; i < posicoes.length; i++) {
+        desenharQuartoFolha(ctx, posicoes[i].x, posicoes[i].y, cardW, cardH, layout, dadosCab);
+      }
+
+      // Linhas tracejadas de recorte (horizontal e vertical)
+      ctx.save();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(20, H / 2);
+      ctx.lineTo(W - 20, H / 2);
+      ctx.moveTo(W / 2, 20);
+      ctx.lineTo(W / 2, H - 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(W / 2 - 22, H / 2 - 14, 44, 28);
+      ctx.fillStyle = '#475569';
+      ctx.font = '700 18px system-ui, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✂', W / 2, H / 2);
+      ctx.restore();
+    } else if (modo === '2-por-pagina') {
       // Desenha duas folhas compactas empilhadas (metade superior e metade inferior)
-      desenharMeiaFolha(ctx, 0, 26, W, 824, layout, { escola, disciplina, turma, avaliacao });
+      desenharMeiaFolha(ctx, 0, 26, W, 824, layout, dadosCab);
 
       // Linha tracejada de corte no centro exato da folha A4
       ctx.save();
@@ -366,7 +414,7 @@
       ctx.fillText('✂  RECORTE AQUI  ✂', W / 2, H / 2);
       ctx.restore();
 
-      desenharMeiaFolha(ctx, 0, H / 2 + 27, W, 824, layout, { escola, disciplina, turma, avaliacao });
+      desenharMeiaFolha(ctx, 0, H / 2 + 27, W, 824, layout, dadosCab);
     } else {
       // 1 folha grande por página A4
       const marginX = 56;
@@ -376,14 +424,14 @@
       ctx.save();
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.5;
-      ctx.strokeRect(marginX, 52, boxW, 356);
+      ctx.strokeRect(marginX, 52, boxW, 370);
 
       // Faixa superior do cabeçalho
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(marginX + 2, 54, boxW - 4, 86);
+      ctx.fillRect(marginX + 2, 54, boxW - 4, 106);
       ctx.beginPath();
-      ctx.moveTo(marginX, 140);
-      ctx.lineTo(marginX + boxW, 140);
+      ctx.moveTo(marginX, 160);
+      ctx.lineTo(marginX + boxW, 160);
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1.5;
       ctx.stroke();
@@ -391,44 +439,54 @@
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.font = '800 28px system-ui, -apple-system, Arial, sans-serif';
-      desenharTextoTruncado(ctx, escola.toUpperCase(), marginX + 24, 86, boxW - 220);
+      ctx.font = '800 26px system-ui, -apple-system, Arial, sans-serif';
+      desenharTextoTruncado(ctx, escola.toUpperCase(), marginX + 24, 82, boxW - 220);
 
-      ctx.fillStyle = '#334155';
-      ctx.font = '600 20px system-ui, -apple-system, Arial, sans-serif';
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '700 19px system-ui, -apple-system, Arial, sans-serif';
       desenharTextoTruncado(
         ctx,
         `${avaliacao}  •  ${disciplina}  •  Turma: ${turma}`,
         marginX + 24,
-        120,
+        114,
+        boxW - 220
+      );
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 17px system-ui, -apple-system, Arial, sans-serif';
+      desenharTextoTruncado(
+        ctx,
+        professor ? `Professor(a): ${professor}` : 'Professor(a): ____________________________',
+        marginX + 24,
+        142,
         boxW - 220
       );
 
       // Quadro "NOTA" à direita
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2;
-      ctx.strokeRect(marginX + boxW - 170, 66, 148, 62);
+      ctx.strokeRect(marginX + boxW - 170, 68, 148, 76);
       ctx.fillStyle = '#475569';
       ctx.font = '700 13px system-ui, Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('NOTA', marginX + boxW - 96, 82);
+      ctx.fillText('NOTA', marginX + boxW - 96, 86);
 
       // Linhas de Nome do Aluno e Data
       ctx.fillStyle = '#0f172a';
       ctx.font = '700 19px system-ui, Arial, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('Nome do(a) Aluno(a):', marginX + 24, 192);
+      ctx.fillText('Nome do(a) Aluno(a):', marginX + 24, 206);
       ctx.beginPath();
-      ctx.moveTo(marginX + 230, 200);
-      ctx.lineTo(marginX + boxW - 24, 200);
+      ctx.moveTo(marginX + 230, 214);
+      ctx.lineTo(marginX + boxW - 24, 214);
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      ctx.fillText('Data:', marginX + 24, 250);
+      ctx.fillText('Data:', marginX + 24, 260);
       ctx.beginPath();
-      ctx.moveTo(marginX + 86, 258);
-      ctx.lineTo(marginX + 320, 258);
+      ctx.moveTo(marginX + 86, 268);
+      ctx.lineTo(marginX + 320, 268);
       ctx.stroke();
 
       ctx.fillStyle = '#475569';
@@ -436,29 +494,29 @@
       ctx.fillText(
         `Questões: ${layout.numQuestoes}  |  Alternativas: A–${layout.letras[layout.letras.length - 1]}`,
         marginX + 360,
-        250
+        260
       );
 
       // Instrução visual destacada
       ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(marginX + 20, 288, boxW - 40, 100);
+      ctx.fillRect(marginX + 20, 298, boxW - 40, 104);
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(marginX + 20, 288, boxW - 40, 100);
+      ctx.strokeRect(marginX + 20, 298, boxW - 40, 104);
 
       ctx.fillStyle = '#0f172a';
       ctx.font = '700 20px system-ui, Arial, sans-serif';
       ctx.fillText(
         'INSTRUÇÃO: Pinte toda a bolinha com caneta preta ou azul escura.',
         marginX + 38,
-        318
+        328
       );
-      desenharExemploMarcacao(ctx, marginX + 38, 360, 1.15);
+      desenharExemploMarcacao(ctx, marginX + 38, 372, 1.15);
 
       ctx.restore();
 
       // Folga branca generosa entre o cabeçalho e os 4 quadrados pretos
-      desenharAreaOMR(ctx, marginX, 464, boxW, 1216, layout);
+      desenharAreaOMR(ctx, marginX, 472, boxW, 1210, layout);
 
       // Rodapé discreto longe dos marcadores
       ctx.fillStyle = '#64748b';
@@ -496,10 +554,10 @@
 
     // Faixa superior
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(x + padX + 2, hY + 2, leftW - 4, 134);
+    ctx.fillRect(x + padX + 2, hY + 2, leftW - 4, 152);
     ctx.beginPath();
-    ctx.moveTo(x + padX, hY + 136);
-    ctx.lineTo(x + padX + leftW, hY + 136);
+    ctx.moveTo(x + padX, hY + 154);
+    ctx.lineTo(x + padX + leftW, hY + 154);
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 1.5;
     ctx.stroke();
@@ -507,21 +565,31 @@
     ctx.fillStyle = '#0f172a';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.font = '800 20px system-ui, Arial, sans-serif';
-    desenharTextoTruncado(ctx, dados.escola.toUpperCase(), x + padX + 16, hY + 34, leftW - 32);
+    ctx.font = '800 19px system-ui, Arial, sans-serif';
+    desenharTextoTruncado(ctx, dados.escola.toUpperCase(), x + padX + 16, hY + 30, leftW - 32);
 
     ctx.fillStyle = '#1e293b';
-    ctx.font = '700 17px system-ui, Arial, sans-serif';
-    desenharTextoTruncado(ctx, dados.avaliacao, x + padX + 16, hY + 72, leftW - 32);
+    ctx.font = '700 16px system-ui, Arial, sans-serif';
+    desenharTextoTruncado(ctx, dados.avaliacao, x + padX + 16, hY + 64, leftW - 32);
 
     ctx.fillStyle = '#475569';
-    ctx.font = '600 15px system-ui, Arial, sans-serif';
-    desenharTextoTruncado(ctx, `${dados.disciplina}  •  ${dados.turma}`, x + padX + 16, hY + 106, leftW - 32);
+    ctx.font = '600 14px system-ui, Arial, sans-serif';
+    desenharTextoTruncado(ctx, `${dados.disciplina}  •  ${dados.turma}`, x + padX + 16, hY + 96, leftW - 32);
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 14px system-ui, Arial, sans-serif';
+    desenharTextoTruncado(
+      ctx,
+      dados.professor ? `Prof.: ${dados.professor}` : 'Prof.: _______________________',
+      x + padX + 16,
+      hY + 128,
+      leftW - 32
+    );
 
     // Campos de identificação do aluno
     ctx.fillStyle = '#0f172a';
     ctx.font = '700 16px system-ui, Arial, sans-serif';
-    ctx.fillText('Nome do(a) Aluno(a):', x + padX + 16, hY + 174);
+    ctx.fillText('Nome do(a) Aluno(a):', x + padX + 16, hY + 186);
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -584,6 +652,108 @@
 
     // Painel direito: área OMR exata com zona branca generosa ao redor dos 4 quadrados
     desenharAreaOMR(ctx, omrX, y + 10, omrW, altura - 20, layout);
+  }
+
+  /**
+   * Desenha 1 cartão compacto (modo 4 folhas por página A4 — grade 2x2).
+   * Ideal para provas de até 10–12 questões, preservando os 4 quadrados pretos
+   * com margem branca generosa ao redor.
+   */
+  function desenharQuartoFolha(ctx, x, y, largura, altura, layout, dados) {
+    const pad = 12;
+    const headH = 204;
+
+    ctx.save();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(x + pad, y + pad, largura - pad * 2, headH);
+
+    // Faixa superior
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x + pad + 1.5, y + pad + 1.5, largura - pad * 2 - 3, 84);
+    ctx.beginPath();
+    ctx.moveTo(x + pad, y + pad + 86);
+    ctx.lineTo(x + largura - pad, y + pad + 86);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 16px system-ui, Arial, sans-serif';
+    desenharTextoTruncado(ctx, dados.escola.toUpperCase(), x + pad + 10, y + pad + 20, largura - pad * 2 - 102);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '700 14px system-ui, Arial, sans-serif';
+    desenharTextoTruncado(
+      ctx,
+      `${dados.avaliacao} • ${dados.disciplina}`,
+      x + pad + 10,
+      y + pad + 44,
+      largura - pad * 2 - 102
+    );
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 13px system-ui, Arial, sans-serif';
+    const linhaProfTurma = dados.professor
+      ? `Turma: ${dados.turma} • Prof.: ${dados.professor}`
+      : `Turma: ${dados.turma}`;
+    desenharTextoTruncado(ctx, linhaProfTurma, x + pad + 10, y + pad + 68, largura - pad * 2 - 102);
+
+    // Quadro NOTA
+    const notaX = x + largura - pad - 88;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(notaX, y + pad + 10, 78, 66);
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 11px system-ui, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('NOTA', notaX + 39, y + pad + 24);
+
+    // Nome do aluno + Data
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'left';
+    ctx.font = '700 14px system-ui, Arial, sans-serif';
+    ctx.fillText('Aluno(a):', x + pad + 10, y + pad + 112);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(x + pad + 82, y + pad + 118);
+    ctx.lineTo(x + largura - pad - 10, y + pad + 118);
+    ctx.stroke();
+
+    ctx.fillText('Data:', x + pad + 10, y + pad + 148);
+    ctx.beginPath();
+    ctx.moveTo(x + pad + 52, y + pad + 154);
+    ctx.lineTo(x + pad + 190, y + pad + 154);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 12px system-ui, Arial, sans-serif';
+    ctx.fillText(
+      `Qtd.: ${layout.numQuestoes} (A–${layout.letras[layout.letras.length - 1]})`,
+      x + pad + 210,
+      y + pad + 148
+    );
+
+    // Instrução compacta
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(x + pad + 8, y + pad + 168, largura - pad * 2 - 16, 28);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 12px system-ui, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      'Pinte toda a bolinha com caneta preta ou azul escura.',
+      x + largura / 2,
+      y + pad + 182
+    );
+    ctx.restore();
+
+    // Área OMR com folga branca ao redor dos 4 quadrados pretos
+    const omrY = y + pad + headH + 14;
+    const omrH = altura - pad * 2 - headH - 18;
+    desenharAreaOMR(ctx, x + pad, omrY, largura - pad * 2, omrH, layout);
   }
 
   // ============================================================================
@@ -1237,8 +1407,8 @@
     const y1 = Math.max(0, Math.floor(bolinha.y - rAmostra));
     const y2 = Math.min(h - 1, Math.ceil(bolinha.y + rAmostra));
 
-    // Limiar local adaptativo relativo ao brilho real do papel naquela posição
-    const limiarEscuro = Math.min(papelLocal * 0.74, papelLocal - 26);
+    // Limiar local adaptativo calibrado para ignorar linhas alternadas (#F1F5F9/#EEEEEE) e sombras leves
+    const limiarEscuro = Math.min(papelLocal * 0.72, papelLocal - 28);
 
     let totalPixels = 0;
     let pixelsEscuros = 0;
@@ -1260,7 +1430,7 @@
         }
 
         const diff = papelLocal - val;
-        if (diff > 18) {
+        if (diff > 22) {
           somaProfundidade += diff / papelLocal;
         }
       }

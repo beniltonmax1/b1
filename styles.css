@@ -1319,6 +1319,254 @@ input[type='password'] {
   min-width: 230px;
 }
 
+/* ==========================================================================
+   Versão 2 — Login, Perfis, Assunto por Questão, Painel Admin e 4 por A4
+   ========================================================================== */
+.marca-textos {
+  min-width: 0;
+}
+
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.badge-usuario-app {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--cor-primaria);
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-usuario-app.admin {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.btn-topo-sair {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.bloco-login-campos {
+  margin: 14px 0;
+}
+
+.box-sessao-ativa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cor-primaria-suave);
+  border: 1px solid #bfdbfe;
+  margin-bottom: 12px;
+}
+
+.sessao-nome {
+  font-size: 1rem;
+  color: var(--cor-primaria-escura);
+}
+
+.bloco-conexao-compacto {
+  margin-top: 12px;
+}
+
+.resumo-aval-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 560px) {
+  .resumo-aval-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.resumo-aval-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--borda);
+}
+
+.resumo-aval-item span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.resumo-aval-item strong {
+  font-size: 0.88rem;
+  color: var(--texto-principal);
+}
+
+.acoes-linha-compacta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grade-gabarito-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.linha-gabarito-v2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+
+.linha-gabarito-v2.travada {
+  opacity: 0.88;
+}
+
+.input-assunto-q {
+  flex: 1;
+  min-width: 150px;
+  min-height: 40px !important;
+  padding: 6px 10px !important;
+  font-size: 0.88rem !important;
+}
+
+.input-assunto-q:disabled,
+.bolinha-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.grupo-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.card-compacto {
+  padding: 14px 16px;
+}
+
+/* Painel Admin */
+.card-admin {
+  border: 2px solid #93c5fd;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 30%);
+}
+
+.chip-admin {
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.bloco-admin-sec {
+  border: 1px solid var(--borda-forte);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #ffffff;
+  margin-bottom: 12px;
+}
+
+.bloco-admin-sec summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: var(--cor-primaria-escura);
+}
+
+.bloco-admin-conteudo {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lista-admin-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-admin-prof {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: #f8fafc;
+}
+
+.item-admin-prof strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.item-admin-prof small {
+  color: var(--texto-secundario);
+  font-size: 0.78rem;
+}
+
+.divisor-suave {
+  height: 1px;
+  background: var(--borda);
+}
+
+.subtitulo-admin {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--texto-principal);
+}
+
+.acoes-linha-admin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+input[type='date'] {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 13px;
+  border: 1.5px solid var(--borda-forte);
+  border-radius: 10px;
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--texto-principal);
+  background: #ffffff;
+}
+
 @keyframes toastEntrar {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

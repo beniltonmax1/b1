@@ -4,7 +4,7 @@
  * Gerencia:
  * - Armazenamento offline em localStorage (compatível com V1 e V2)
  * - Autenticação de Professor e Administrador (PIN) com sessão offline
- * - Seletor de Avaliação/Turma, Assunto por questão e trava anti-acidente para Professor
+ * - Seletor de Avaliação/Turma e trava anti-acidente para Professor
  * - Painel Admin completo (Escola, Professores/PINs, Avaliações, Bloqueios e Turmas)
  * - Geração de Folha A4 (1, 2 ou 4 por página), Leitura OMR e Conferência Visual
  * - Sincronização segura com Google Planilhas (CORS-safe) e Exportação CSV
@@ -269,7 +269,7 @@
     professores: obterProfessoresCache(),
     avaliacoes: obterAvaliacoesCache(),
     avaliacaoAtivaId: localStorage.getItem(CHAVES_STORAGE.AVALIACAO_ATIVA) || '',
-    gabaritosV2: obterGabaritosV2(), // { [avaliacaoId]: { "1": { resposta, assunto }, ... } }
+    gabaritosV2: obterGabaritosV2(), // { [avaliacaoId]: { "1": "A", "2": "B", ... } } (ignora campos legados)
     alunos: obterAlunos(),
     resultados: obterResultados(),
     professorDesbloqueouEdicao: false,
@@ -406,7 +406,7 @@
     if (!estado.gabaritosV2['LOCAL-001']) {
       const convertido = {};
       Object.keys(gabLegado).forEach((q) => {
-        convertido[q] = { resposta: gabLegado[q], assunto: '' };
+        if (gabLegado[q]) convertido[q] = String(gabLegado[q]).trim().toUpperCase();
       });
       estado.gabaritosV2['LOCAL-001'] = convertido;
       salvarGabaritosV2(estado.gabaritosV2);
@@ -427,22 +427,28 @@
     return av;
   }
 
-  function obterGabaritoDetalhadoAtivo() {
-    const av = obterAvaliacaoAtiva();
-    if (!av) return {};
-    if (!estado.gabaritosV2[av.avaliacaoId]) {
-      estado.gabaritosV2[av.avaliacaoId] = {};
+  function extrairLetraGabarito(valor) {
+    if (typeof valor === 'string') return valor.trim().toUpperCase();
+    if (valor && typeof valor === 'object' && typeof valor.resposta === 'string') {
+      return valor.resposta.trim().toUpperCase();
     }
-    return estado.gabaritosV2[av.avaliacaoId];
+    return '';
+  }
+
+  function normalizarMapaGabaritoSimples(mapaBruto) {
+    const simples = {};
+    if (!mapaBruto || typeof mapaBruto !== 'object') return simples;
+    Object.keys(mapaBruto).forEach((q) => {
+      const letra = extrairLetraGabarito(mapaBruto[q]);
+      if (letra) simples[q] = letra;
+    });
+    return simples;
   }
 
   function obterGabaritoRespostasSimplesAtivo() {
-    const det = obterGabaritoDetalhadoAtivo();
-    const simples = {};
-    Object.keys(det).forEach((q) => {
-      if (det[q] && det[q].resposta) simples[q] = det[q].resposta;
-    });
-    return simples;
+    const av = obterAvaliacaoAtiva();
+    if (!av) return {};
+    return normalizarMapaGabaritoSimples(estado.gabaritosV2[av.avaliacaoId]);
   }
 
   function obterAlunosDaTurmaAtiva() {
@@ -626,7 +632,11 @@
     }
 
     if (dados.gabaritos && typeof dados.gabaritos === 'object') {
-      estado.gabaritosV2 = dados.gabaritos;
+      const limpos = {};
+      Object.keys(dados.gabaritos).forEach((avId) => {
+        limpos[avId] = normalizarMapaGabaritoSimples(dados.gabaritos[avId]);
+      });
+      estado.gabaritosV2 = limpos;
       salvarGabaritosV2(estado.gabaritosV2);
     }
 
@@ -864,7 +874,7 @@
   async function salvarGabaritoProfessorNaPlanilha() {
     const av = obterAvaliacaoAtiva();
     if (!av) return;
-    const gabarito = obterGabaritoDetalhadoAtivo();
+    const gabarito = obterGabaritoRespostasSimplesAtivo();
 
     const resp = await executarPostAutenticado(
       {
@@ -872,8 +882,8 @@
         avaliacaoId: av.avaliacaoId,
         gabarito
       },
-      'Salvando gabarito e assuntos na Planilha...',
-      `Gabarito e assuntos de ${av.avaliacaoId} salvos na Planilha!`
+      'Salvando gabarito na Planilha...',
+      `Gabarito de ${av.avaliacaoId} salvo na Planilha!`
     );
     if (resp) {
       estado.professorDesbloqueouEdicao = false;
@@ -961,8 +971,8 @@
     }
 
     const gabaritoAtual = avPayload.avaliacaoId && estado.gabaritosV2[avPayload.avaliacaoId]
-      ? estado.gabaritosV2[avPayload.avaliacaoId]
-      : obterGabaritoDetalhadoAtivo();
+      ? normalizarMapaGabaritoSimples(estado.gabaritosV2[avPayload.avaliacaoId])
+      : obterGabaritoRespostasSimplesAtivo();
 
     const resp = await executarPostAutenticado(
       {
@@ -1246,11 +1256,11 @@
         txtProf.innerHTML = '<strong>🔒 Gabarito bloqueado pelo Administrador — somente leitura.</strong>';
       } else if (!estado.professorDesbloqueouEdicao) {
         badgeTrava.textContent = '🔒 Protegida';
-        txtProf.innerHTML = '<strong>🔒 Modo somente leitura (anti-acidente).</strong> Para editar o gabarito ou os assuntos, desbloqueie abaixo.';
+        txtProf.innerHTML = '<strong>🔒 Modo somente leitura (anti-acidente).</strong> Para editar o gabarito, desbloqueie abaixo.';
         btnDesbloq.classList.remove('oculto');
       } else {
         badgeTrava.textContent = '🔓 Editando';
-        txtProf.innerHTML = '<strong>🔓 Edição liberada:</strong> altere o gabarito ou os assuntos e salve na Planilha.';
+        txtProf.innerHTML = '<strong>🔓 Edição liberada:</strong> altere o gabarito e salve na Planilha.';
         btnSalvarProf.classList.remove('oculto');
         btnTravarProf.classList.remove('oculto');
       }
@@ -1272,20 +1282,20 @@
 
     const editavel = podeEditarGabaritoAtual();
     const letras = OMR.LETRAS.slice(0, av.numAlternativas);
-    const det = obterGabaritoDetalhadoAtivo();
+    const respostasAtuais = obterGabaritoRespostasSimplesAtivo();
     let preenchidas = 0;
     const html = [];
 
     for (let q = 1; q <= av.numQuestoes; q++) {
       const k = String(q);
-      const item = det[k] || { resposta: '', assunto: '' };
-      if (item.resposta) preenchidas++;
+      const selecionada = respostasAtuais[k] || '';
+      if (selecionada) preenchidas++;
 
       const botoes = letras
         .map((letra) => {
-          const ativa = item.resposta === letra ? 'selecionada' : '';
+          const ativa = selecionada === letra ? 'selecionada' : '';
           const dis = editavel ? '' : 'disabled';
-          return `<button type="button" class="bolinha-btn ${ativa}" data-gab-q="${q}" data-gab-letra="${letra}" ${dis} aria-pressed="${item.resposta === letra}">${letra}</button>`;
+          return `<button type="button" class="bolinha-btn ${ativa}" data-gab-q="${q}" data-gab-letra="${letra}" ${dis} aria-pressed="${selecionada === letra}">${letra}</button>`;
         })
         .join('');
 
@@ -1293,7 +1303,6 @@
         <div class="linha-gabarito-v2 ${editavel ? '' : 'travada'}">
           <span class="num-questao-tag">Q${String(q).padStart(2, '0')}</span>
           <div class="grupo-bolinhas-ui">${botoes}</div>
-          <input type="text" class="input-assunto-q" data-assunto-q="${q}" value="${escaparHtml(item.assunto || '')}" placeholder="Assunto (opcional)" ${editavel ? '' : 'disabled'}>
         </div>
       `);
     }
@@ -2465,7 +2474,7 @@
 
     // Trava anti-acidente para Professor
     document.getElementById('btn-desbloquear-prof').addEventListener('click', () => {
-      if (!confirm('Deseja desbloquear a edição do gabarito e dos assuntos desta avaliação?')) return;
+      if (!confirm('Deseja desbloquear a edição do gabarito desta avaliação?')) return;
       estado.professorDesbloqueouEdicao = true;
       renderizarAvaliacaoAtivaEGabarito();
     });
@@ -2476,32 +2485,25 @@
     document.getElementById('btn-salvar-gab-prof').addEventListener('click', salvarGabaritoProfessorNaPlanilha);
     document.getElementById('btn-salvar-gabarito-admin').addEventListener('click', adminSalvarAvaliacaoEGabarito);
 
-    // Grade de Gabarito Oficial + Assunto por Questão
+    // Grade de Gabarito Oficial
     document.getElementById('grade-gabarito-oficial').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-gab-q]');
       if (!btn || !podeEditarGabaritoAtual()) return;
+      const av = obterAvaliacaoAtiva();
+      if (!av) return;
       const q = btn.dataset.gabQ;
       const letra = btn.dataset.gabLetra;
-      const det = obterGabaritoDetalhadoAtivo();
-      if (!det[q]) det[q] = { resposta: '', assunto: '' };
-      det[q].resposta = det[q].resposta === letra ? '' : letra;
+      const mapa = normalizarMapaGabaritoSimples(estado.gabaritosV2[av.avaliacaoId]);
+      if (mapa[q] === letra) delete mapa[q];
+      else mapa[q] = letra;
+      estado.gabaritosV2[av.avaliacaoId] = mapa;
       salvarGabaritosV2(estado.gabaritosV2);
       renderizarGradeGabaritoOficial();
     });
 
-    document.getElementById('grade-gabarito-oficial').addEventListener('input', (e) => {
-      const inp = e.target.closest('[data-assunto-q]');
-      if (!inp || !podeEditarGabaritoAtual()) return;
-      const q = inp.dataset.assuntoQ;
-      const det = obterGabaritoDetalhadoAtivo();
-      if (!det[q]) det[q] = { resposta: '', assunto: '' };
-      det[q].assunto = inp.value;
-      salvarGabaritosV2(estado.gabaritosV2);
-    });
-
     document.getElementById('btn-limpar-gabarito').addEventListener('click', () => {
       if (!podeEditarGabaritoAtual()) return;
-      if (!confirm('Limpar todas as respostas e assuntos desta avaliação?')) return;
+      if (!confirm('Limpar todas as respostas desta avaliação?')) return;
       const av = obterAvaliacaoAtiva();
       if (!av) return;
       estado.gabaritosV2[av.avaliacaoId] = {};

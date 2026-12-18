@@ -1320,7 +1320,7 @@ input[type='password'] {
 }
 
 /* ==========================================================================
-   Versão 2 — Login, Perfis, Assunto por Questão, Painel Admin e 4 por A4
+   Versão 2 — Login, Perfis, Painel Admin e 4 por A4
    ========================================================================== */
 .marca-textos {
   min-width: 0;
@@ -1429,16 +1429,23 @@ input[type='password'] {
 }
 
 .grade-gabarito-v2 {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-bottom: 12px;
 }
 
+@media (min-width: 640px) {
+  .grade-gabarito-v2 {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+}
+
 .linha-gabarito-v2 {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   padding: 9px 12px;
   background: #f8fafc;
@@ -1450,15 +1457,6 @@ input[type='password'] {
   opacity: 0.88;
 }
 
-.input-assunto-q {
-  flex: 1;
-  min-width: 150px;
-  min-height: 40px !important;
-  padding: 6px 10px !important;
-  font-size: 0.88rem !important;
-}
-
-.input-assunto-q:disabled,
 .bolinha-btn:disabled {
   opacity: 0.65;
   cursor: not-allowed;

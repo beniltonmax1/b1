@@ -1,5 +1,5 @@
 /* Service Worker do Gabarito Fácil — funcionamento 100% offline */
-const CACHE_NAME = 'gabarito-facil-v4';
+const CACHE_NAME = 'gabarito-facil-v5';
 const ARQUIVOS_ESSENCIAIS = [
   './',
   './index.html',

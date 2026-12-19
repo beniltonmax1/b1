@@ -1565,6 +1565,103 @@ input[type='date'] {
   background: #ffffff;
 }
 
+/* ==========================================================================
+   Modal de Boas-Vindas / Créditos e Rodapé Discreto
+   ========================================================================== */
+.modal-boas-vindas {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+.modal-boas-vindas-card {
+  width: min(100%, 400px);
+  background: #ffffff;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  text-align: center;
+  animation: modalCardIn 0.22s ease-out;
+}
+
+.modal-boas-vindas-topo {
+  background: linear-gradient(135deg, #1e3a5f, #1d4ed8);
+  color: #ffffff;
+  padding: 24px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-boas-vindas-icone {
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+}
+
+.modal-boas-vindas-titulo {
+  margin: 0;
+  font-size: 1.38rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.modal-boas-vindas-corpo {
+  padding: 22px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-boas-vindas-destaque {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #1e3a5f;
+  line-height: 1.35;
+}
+
+.modal-boas-vindas-apoio {
+  margin: 0 0 6px;
+  font-size: 0.92rem;
+  color: var(--texto-secundario);
+  line-height: 1.5;
+}
+
+.credito-rodape {
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+  letter-spacing: 0.01em;
+}
+
+.credito-rodape-login {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda);
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalCardIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @keyframes toastEntrar {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1588,7 +1685,10 @@ input[type='date'] {
     background: #ffffff !important;
   }
 
-  .no-print {
+  .no-print,
+  #modal-boas-vindas,
+  .modal-boas-vindas,
+  .credito-rodape {
     display: none !important;
   }
 

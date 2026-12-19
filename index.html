@@ -99,6 +99,8 @@
               Usar em Modo Local Offline (sem planilha)
             </button>
           </div>
+
+          <p class="credito-rodape credito-rodape-login no-print">Idealizado por Professor Benílton</p>
         </div>
 
         <!-- Painel de Sessão Ativa (exibido após entrar) -->
@@ -425,6 +427,8 @@
           </div>
         </details>
       </article>
+
+      <footer class="credito-rodape no-print">Idealizado por Professor Benílton</footer>
     </section>
 
     <!-- ====================================================================
@@ -720,6 +724,25 @@
 
   <!-- Notificações rápidas (toast) -->
   <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Modal de abertura / boas-vindas e créditos (oculto na impressão) -->
+  <div id="modal-boas-vindas" class="modal-boas-vindas no-print oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-boas-vindas">
+    <div class="modal-boas-vindas-card">
+      <div class="modal-boas-vindas-topo">
+        <img src="./icon.svg" alt="" class="modal-boas-vindas-icone" width="52" height="52">
+        <h2 id="titulo-boas-vindas" class="modal-boas-vindas-titulo">Gabarito Fácil</h2>
+      </div>
+      <div class="modal-boas-vindas-corpo">
+        <p class="modal-boas-vindas-destaque">Projeto idealizado pelo Professor Benílton</p>
+        <p class="modal-boas-vindas-apoio">
+          Ferramenta desenvolvida para facilitar a correção de avaliações e o acompanhamento pedagógico.
+        </p>
+        <button type="button" id="btn-fechar-boas-vindas" class="btn btn-primario btn-grande btn-cheio">
+          Continuar
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Scripts puros sem dependências externas (caminhos relativos ./ para GitHub Pages /b1/) -->
   <script src="./omr.js"></script>

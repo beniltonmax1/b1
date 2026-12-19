@@ -339,6 +339,27 @@
     setTimeout(() => el.remove(), 3200);
   }
 
+  function abrirModalBoasVindas() {
+    const modal = document.getElementById('modal-boas-vindas');
+    if (!modal) return;
+    modal.classList.remove('oculto');
+    const btn = document.getElementById('btn-fechar-boas-vindas');
+    if (btn) {
+      setTimeout(() => btn.focus(), 40);
+    }
+  }
+
+  function fecharModalBoasVindas() {
+    const modal = document.getElementById('modal-boas-vindas');
+    if (!modal) return;
+    modal.classList.add('oculto');
+  }
+
+  function modalBoasVindasAberto() {
+    const modal = document.getElementById('modal-boas-vindas');
+    return Boolean(modal && !modal.classList.contains('oculto'));
+  }
+
   /**
    * Cálculo oficial de nota (regra inviolável: todas as questões têm o mesmo valor).
    */
@@ -745,6 +766,7 @@
         'sucesso'
       );
       mostrarToast(`Bem-vindo(a), ${estado.sessao.nome}!`, 'sucesso');
+      abrirModalBoasVindas();
     } catch (erro) {
       const msg = traduzirErroRede(erro);
       definirStatusConfig(msg, 'erro');
@@ -813,6 +835,7 @@
     renderizarTudo();
     definirStatusConfig('Modo Local Offline ativo. Tudo fica salvo neste aparelho e pode ser exportado em CSV.', 'sucesso');
     mostrarToast('Modo Local Offline ativado!', 'sucesso');
+    abrirModalBoasVindas();
   }
 
   function sairSessao() {
@@ -824,6 +847,7 @@
     salvarSessao(null);
     renderizarTudo();
     definirStatusConfig('Sessão encerrada. Escolha outro usuário e informe o PIN para entrar.', '');
+    abrirModalBoasVindas();
   }
 
   // ============================================================================
@@ -2683,6 +2707,25 @@
       mostrarToast('Todos os resultados locais foram removidos.');
     });
 
+    // Modal de boas-vindas e créditos (fecha pelo botão, clique fora, Enter ou Esc)
+    const modalBoasVindas = document.getElementById('modal-boas-vindas');
+    const btnFecharBoasVindas = document.getElementById('btn-fechar-boas-vindas');
+    if (btnFecharBoasVindas) {
+      btnFecharBoasVindas.addEventListener('click', fecharModalBoasVindas);
+    }
+    if (modalBoasVindas) {
+      modalBoasVindas.addEventListener('click', (e) => {
+        if (e.target === modalBoasVindas) fecharModalBoasVindas();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (!modalBoasVindasAberto()) return;
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        e.preventDefault();
+        fecharModalBoasVindas();
+      }
+    });
+
     window.addEventListener('online', atualizarIndicadorConexao);
     window.addEventListener('offline', atualizarIndicadorConexao);
   }
@@ -2693,6 +2736,7 @@
     inicializarEventos();
     renderizarTudo();
     registrarServiceWorker();
+    abrirModalBoasVindas();
 
     if (estado.sessao && !ehModoLocal() && estado.config.ultimaSincronizacao) {
       definirStatusConfig(

@@ -1,5 +1,5 @@
-/* Service Worker do Gabarito Fácil — funcionamento 100% offline */
-const CACHE_NAME = 'gabarito-facil-v5';
+/* Service Worker do Gabarito Fácil V3 — funcionamento 100% offline */
+const CACHE_NAME = 'gabarito-facil-v7';
 const ARQUIVOS_ESSENCIAIS = [
   './',
   './index.html',
@@ -32,13 +32,28 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Interceptação de requisições: estratégia Cache-First com fallback para rede
+// Interceptação de requisições: nunca faz cache de APIs externas (Google Apps Script)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  // Não intercepta requisições externas (como Google Apps Script) para evitar cache ou bloqueios
   const urlReq = new URL(event.request.url);
-  if (urlReq.origin !== self.location.origin) return;
+
+  // Nunca intercepta requisições para Google Apps Script ou origens externas
+  if (
+    urlReq.origin !== self.location.origin ||
+    urlReq.hostname.includes('script.google.com') ||
+    urlReq.hostname.includes('script.googleusercontent.com')
+  ) {
+    return;
+  }
+
+  // Navegação com ?api=...: busca na rede com fallback para ./index.html sem guardar a query no cache
+  if (event.request.mode === 'navigate' && urlReq.searchParams.has('api')) {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((respostaEmCache) => {
@@ -48,7 +63,6 @@ self.addEventListener('fetch', (event) => {
 
       return fetch(event.request)
         .then((respostaRede) => {
-          // Armazena apenas respostas válidas da mesma origem
           if (
             respostaRede &&
             respostaRede.status === 200 &&
@@ -62,7 +76,6 @@ self.addEventListener('fetch', (event) => {
           return respostaRede;
         })
         .catch(() => {
-          // Se estiver offline e navegando para a página principal, entrega index.html
           if (event.request.mode === 'navigate') {
             return caches.match('./index.html');
           }

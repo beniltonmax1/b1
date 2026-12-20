@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#1d4ed8">
+  <meta name="theme-color" content="#1e3a5f">
   <meta name="description" content="Aplicativo gratuito e offline para professores corrigirem gabaritos de múltipla escolha pela câmera do celular.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Gabarito Fácil V2 — Corretor de Provas Offline</title>
+  <title>Gabarito Fácil V3 — Corretor de Provas Offline</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
@@ -21,37 +21,675 @@
         <img src="./icon.svg" alt="" class="logo-app" width="34" height="34">
         <div class="marca-textos">
           <h1 class="titulo-app">Gabarito Fácil</h1>
-          <p id="subtitulo-prova-ativa" class="subtitulo-app">10 questões • A–D • Nota máx. 10,0</p>
+          <p id="subtitulo-prova-ativa" class="subtitulo-app">Entre com seu usuário e PIN para começar</p>
         </div>
       </div>
 
       <div class="topo-acoes">
-        <span id="badge-usuario-ativo" class="badge-usuario-app">Visitante</span>
-        <button type="button" id="btn-trocar-usuario-topo" class="btn-topo-sair oculto" title="Trocar usuário ou sair">Trocar</button>
-        <span id="badge-offline" class="badge-status-app" title="Os dados ficam salvos localmente neste aparelho">Offline pronto</span>
+        <span id="badge-usuario-ativo" class="badge-usuario-app">Desconectado</span>
+        <button type="button" id="btn-trocar-usuario-topo" class="btn-topo-sair oculto" title="Trocar usuário ou sair">Sair</button>
+        <span id="badge-offline" class="badge-status-app" title="Os dados ficam salvos neste celular">Salvo no celular</span>
       </div>
     </div>
   </header>
 
   <main class="conteudo-principal">
     <!-- ====================================================================
-         ABA 1 — CONFIGURAR (ACESSO, AVALIAÇÃO ATIVA, GABARITO E PAINEL ADMIN)
+         ABA: CORRIGIR (FLUXO DIRETO EM 3 PASSOS — CÂMERA / FOTO)
          ==================================================================== -->
-    <section id="aba-configurar" class="aba-tela ativa no-print" role="tabpanel" aria-label="Configurar prova">
-      <!-- 1. Acesso do Professor / Administrador -->
+    <section id="aba-corrigir" class="aba-tela no-print" role="tabpanel" aria-label="Corrigir gabarito pela câmera">
+      <!-- PASSO 1: CONFIRMAR AVALIAÇÃO -->
+      <article class="card card-passo">
+        <div class="card-cabecalho">
+          <div>
+            <h2>1. Confirmar Avaliação</h2>
+            <p class="texto-apoio">Escolha a prova que será corrigida agora</p>
+          </div>
+          <span id="badge-passo-avaliacao" class="chip-info">Passo 1 de 3</span>
+        </div>
+
+        <div class="campo-form">
+          <label for="corrigir-select-avaliacao">Avaliação</label>
+          <select id="corrigir-select-avaliacao">
+            <option value="">— Nenhuma avaliação disponível —</option>
+          </select>
+        </div>
+
+        <div id="resumo-passo-avaliacao" class="resumo-passo-chips"></div>
+
+        <!-- Alerta caso o gabarito oficial esteja incompleto -->
+        <div id="aviso-gabarito-incompleto" class="aviso-alerta oculto">
+          <div>
+            <strong>Gabarito oficial incompleto:</strong> <span id="texto-aviso-gabarito"></span>
+          </div>
+          <button type="button" id="btn-ir-configurar-gabarito" class="btn btn-pequeno btn-secundario">Ver gabarito</button>
+        </div>
+      </article>
+
+      <!-- PASSO 2: SELECIONAR ALUNO (MANUAL COM BUSCA RÁPIDA) -->
+      <article class="card card-passo">
+        <div class="card-cabecalho">
+          <div>
+            <h2>2. Selecionar Aluno</h2>
+            <p id="subtitulo-turma-corrigir" class="texto-apoio">Lista da turma da avaliação selecionada</p>
+          </div>
+          <span id="badge-aluno-selecionado" class="chip-info">Sem aluno</span>
+        </div>
+
+        <div class="grid-form">
+          <div class="campo-form campo-cheio">
+            <label for="input-busca-aluno-corrigir">Buscar aluno na turma</label>
+            <input type="search" id="input-busca-aluno-corrigir" placeholder="Digite parte do nome ou código para filtrar..." autocomplete="off">
+          </div>
+
+          <div class="campo-form campo-cheio">
+            <label for="select-aluno-corrigir">Aluno cadastrado na turma</label>
+            <select id="select-aluno-corrigir">
+              <option value="">— Selecione um aluno da turma —</option>
+            </select>
+          </div>
+
+          <div class="campo-form campo-cheio">
+            <label for="input-aluno-rapido">Ou digite o nome manualmente (opcional)</label>
+            <input type="text" id="input-aluno-rapido" placeholder="Se o aluno não estiver na lista, digite o nome aqui">
+          </div>
+        </div>
+      </article>
+
+      <!-- PASSO 3A: CAPTURA (CÂMERA AO VIVO OU FOTO ÚNICA) -->
+      <article id="etapa-captura" class="card card-passo">
+        <div class="card-cabecalho">
+          <div>
+            <h2>3. Ler Folha de Gabarito</h2>
+            <p class="texto-apoio">Use a câmera ao vivo ou tire uma foto nítida da folha</p>
+          </div>
+          <span class="chip-info">Passo 3 de 3</span>
+        </div>
+
+        <div id="erro-camera" class="aviso-erro oculto" role="alert"></div>
+
+        <div id="botoes-captura" class="acoes-captura">
+          <button type="button" id="btn-abrir-camera" class="btn btn-primario btn-grande">
+            Abrir Câmera ao Vivo
+          </button>
+
+          <button type="button" id="btn-escolher-foto" class="btn btn-destaque btn-grande">
+            Tirar / Escolher Foto
+          </button>
+
+          <input type="file" id="input-foto-arquivo" accept="image/*" capture="environment" class="input-arquivo-oculto">
+        </div>
+
+        <div id="box-camera-ao-vivo" class="box-camera oculto">
+          <div class="visor-camera">
+            <video id="video-camera" autoplay playsinline muted></video>
+            <div class="moldura-guia-overlay" aria-hidden="true">
+              <div class="moldura-caixa">
+                <span class="canto-guia canto-tl"></span>
+                <span class="canto-guia canto-tr"></span>
+                <span class="canto-guia canto-br"></span>
+                <span class="canto-guia canto-bl"></span>
+              </div>
+              <p class="moldura-legenda">Encaixe os 4 quadrados pretos nos cantos da moldura</p>
+            </div>
+          </div>
+
+          <div class="acoes-camera-live">
+            <button type="button" id="btn-capturar-foto" class="btn btn-sucesso btn-grande">Capturar Foto</button>
+            <button type="button" id="btn-fechar-camera" class="btn btn-fantasma btn-grande">Cancelar</button>
+          </div>
+        </div>
+
+        <p class="dica-suave">
+          Fotografe a folha em local bem iluminado, de frente para o papel, garantindo que os <strong>4 quadrados pretos</strong> apareçam inteiros na imagem.
+        </p>
+      </article>
+
+      <!-- PASSO 3B: AJUSTE MANUAL DOS 4 CANTOS -->
+      <article id="etapa-ajuste-cantos" class="card oculto">
+        <div class="card-cabecalho">
+          <h2>3. Conferir os 4 Cantos</h2>
+          <button type="button" id="btn-nova-foto-ajuste" class="btn btn-fantasma btn-pequeno">Nova foto</button>
+        </div>
+
+        <div id="status-deteccao-cantos" class="aviso-info"></div>
+
+        <p class="dica-suave">
+          Arraste cada círculo numerado (<strong>1, 2, 3, 4</strong>) até o <strong>centro</strong> de cada quadrado preto nos cantos da folha. Uma lupa aparece automaticamente ao arrastar.
+        </p>
+
+        <div id="wrapper-ajuste-cantos" class="wrapper-canvas-interativo">
+          <canvas id="canvas-ajuste-cantos" class="canvas-interativo"></canvas>
+        </div>
+
+        <div class="acoes-ajuste">
+          <button type="button" id="btn-confirmar-cantos" class="btn btn-primario btn-grande">
+            Alinhar e Ler Gabarito
+          </button>
+          <button type="button" id="btn-redetectar-cantos" class="btn btn-secundario">
+            Detectar Cantos Novamente
+          </button>
+        </div>
+      </article>
+
+      <!-- PASSO 3C: TELA DE CONFIRMAÇÃO COM NOME GRANDE E CONFERÊNCIA -->
+      <article id="etapa-conferencia" class="card oculto">
+        <div class="card-cabecalho">
+          <h2>3. Confirmar Correção</h2>
+          <button type="button" id="btn-voltar-cantos" class="btn btn-secundario btn-pequeno">Ajustar cantos</button>
+        </div>
+
+        <div class="banner-aluno-confirmacao">
+          <span class="banner-aluno-rotulo">Aluno selecionado</span>
+          <strong id="conf-aluno-nome" class="banner-aluno-nome-grande">Aluno sem nome</strong>
+          <span id="conf-prova-resumo" class="banner-aluno-prova">Avaliação • Turma</span>
+        </div>
+
+        <div class="painel-nota-ao-vivo">
+          <div class="nota-destaque-bloco">
+            <span class="nota-rotulo">Nota Calculada</span>
+            <strong id="conf-nota-valor" class="nota-valor">0,00</strong>
+          </div>
+          <div class="nota-detalhes-bloco">
+            <p id="conf-acertos-resumo" class="conf-acertos-texto">0 de 10 acertos</p>
+            <div class="legenda-cores">
+              <span class="legenda-item"><i class="ponto ponto-verde"></i>Acerto</span>
+              <span class="legenda-item"><i class="ponto ponto-vermelho"></i>Erro</span>
+              <span class="legenda-item"><i class="ponto ponto-amarelo"></i>Branco / Dupla</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="wrapper-conferencia-img">
+          <canvas id="canvas-conferencia" class="canvas-conferencia"></canvas>
+        </div>
+
+        <div class="bloco-revisao-questoes">
+          <h3>Conferência rápida das respostas</h3>
+          <p class="dica-suave">Toque em qualquer alternativa abaixo para corrigir antes de salvar. A nota atualiza na hora.</p>
+          <div id="lista-conferencia-questoes" class="lista-conferencia"></div>
+        </div>
+
+        <div class="acoes-conferencia-final">
+          <button type="button" id="btn-salvar-nota" class="btn btn-sucesso btn-grande">
+            Confirmar e Salvar Nota
+          </button>
+          <button type="button" id="btn-descartar-leitura" class="btn btn-fantasma">
+            Descartar e Nova Foto
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- ====================================================================
+         ABA: PAINEL DOCENTE (100% OFFLINE — GRÁFICOS HTML/CSS/SVG PUROS)
+         ==================================================================== -->
+    <section id="aba-painel" class="aba-tela no-print" role="tabpanel" aria-label="Painel Docente">
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Painel Docente</h2>
+            <p class="texto-apoio">Acompanhe notas e acertos das suas turmas mesmo sem internet</p>
+          </div>
+          <button type="button" id="btn-docente-exportar-csv" class="btn btn-secundario btn-pequeno">Exportar CSV</button>
+        </div>
+
+        <div class="grid-form grid-filtros-painel">
+          <div class="campo-form">
+            <label for="doc-filtro-disciplina">Disciplina</label>
+            <select id="doc-filtro-disciplina">
+              <option value="">Todas as disciplinas</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="doc-filtro-turma">Turma</label>
+            <select id="doc-filtro-turma">
+              <option value="">Todas as turmas</option>
+            </select>
+          </div>
+          <div class="campo-form campo-cheio">
+            <label for="doc-filtro-avaliacao">Avaliação</label>
+            <select id="doc-filtro-avaliacao">
+              <option value="">Todas as avaliações</option>
+            </select>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4 Cartões KPI do Painel Docente -->
+      <div class="grid-kpis">
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Corrigidos / Turma</span>
+          <strong id="doc-kpi-corrigidos" class="kpi-valor">0 / 0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Média</span>
+          <strong id="doc-kpi-media" class="kpi-valor">—</strong>
+        </div>
+        <div class="kpi-card kpi-verde">
+          <span class="kpi-rotulo">Maior / Menor</span>
+          <strong id="doc-kpi-extremos" class="kpi-valor kpi-valor-menor">—</strong>
+        </div>
+        <div class="kpi-card kpi-alerta">
+          <span id="doc-kpi-corte-rotulo" class="kpi-rotulo">Acima da média</span>
+          <strong id="doc-kpi-corte" class="kpi-valor">—</strong>
+        </div>
+      </div>
+
+      <!-- Gráfico 1: Distribuição de Notas em 4 Faixas -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Distribuição de Notas</h2>
+            <p class="texto-apoio">Quantidade de alunos em cada faixa de desempenho</p>
+          </div>
+        </div>
+        <div id="doc-grafico-faixas" class="grafico-colunas-box"></div>
+      </article>
+
+      <!-- Gráfico 2: % de Acerto por Questão -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>% de Acerto por Questão</h2>
+            <p class="texto-apoio">Verde ≥ 70% • Âmbar 50%–69% • Vermelho &lt; 50%</p>
+          </div>
+        </div>
+        <div id="doc-grafico-questoes" class="grafico-barras-box"></div>
+      </article>
+
+      <!-- Lista de Alunos com busca e modal questão a questão -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Desempenho por Aluno</h2>
+            <p class="texto-apoio">Toque em um aluno para ver o gabarito questão por questão</p>
+          </div>
+          <span id="doc-badge-alunos-lista" class="chip-info">0 alunos</span>
+        </div>
+
+        <div class="campo-form campo-busca-painel">
+          <input type="search" id="doc-busca-aluno" placeholder="Buscar aluno pelo nome..." autocomplete="off">
+        </div>
+
+        <div id="doc-lista-alunos" class="lista-painel-alunos"></div>
+      </article>
+    </section>
+
+    <!-- ====================================================================
+         ABA: PAINEL GESTÃO — PERFIL DO DIRETOR (SOMENTE LEITURA GLOBAL)
+         ==================================================================== -->
+    <section id="aba-gestao" class="aba-tela no-print" role="tabpanel" aria-label="Painel Gestão do Diretor">
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Painel Gestão — ETIDFG</h2>
+            <p id="gestao-subtitulo-status" class="texto-apoio">Visão geral da escola (somente leitura)</p>
+          </div>
+          <span class="chip-diretor">Diretor</span>
+        </div>
+
+        <div class="acoes-gestao-topo">
+          <button type="button" id="btn-gestao-atualizar" class="btn btn-primario">
+            Atualizar dados
+          </button>
+          <button type="button" id="btn-gestao-exportar-csv" class="btn btn-secundario">
+            Exportar CSV
+          </button>
+          <a id="btn-gestao-dashboard-planilha" class="btn btn-destaque" href="#" target="_blank" rel="noopener noreferrer">
+            Abrir Dashboard na Planilha
+          </a>
+        </div>
+        <p id="dica-link-dashboard" class="dica-suave oculto">Link ainda não configurado pelo Administrador.</p>
+
+        <div class="grid-form grid-filtros-gestao">
+          <div class="campo-form">
+            <label for="ges-filtro-escola">Escola</label>
+            <select id="ges-filtro-escola">
+              <option value="">Todas as escolas</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="ges-filtro-bimestre">Bimestre</label>
+            <select id="ges-filtro-bimestre">
+              <option value="">Todos os bimestres</option>
+              <option value="1º Bimestre">1º Bimestre</option>
+              <option value="2º Bimestre">2º Bimestre</option>
+              <option value="3º Bimestre">3º Bimestre</option>
+              <option value="4º Bimestre">4º Bimestre</option>
+              <option value="Diagnóstica">Diagnóstica</option>
+              <option value="Recuperação">Recuperação</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="ges-filtro-disciplina">Componente Curricular</label>
+            <select id="ges-filtro-disciplina">
+              <option value="">Todos os componentes</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="ges-filtro-turma">Turma</label>
+            <select id="ges-filtro-turma">
+              <option value="">Todas as turmas</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="ges-filtro-professor">Professor</label>
+            <select id="ges-filtro-professor">
+              <option value="">Todos os professores</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="ges-filtro-avaliacao">Avaliação</label>
+            <select id="ges-filtro-avaliacao">
+              <option value="">Todas as avaliações</option>
+            </select>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4 Indicadores Globais -->
+      <div class="grid-kpis">
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Provas Corrigidas</span>
+          <strong id="ges-kpi-provas" class="kpi-valor">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Média Geral</span>
+          <strong id="ges-kpi-media" class="kpi-valor">—</strong>
+        </div>
+        <div class="kpi-card kpi-verde">
+          <span id="ges-kpi-corte-rotulo" class="kpi-rotulo">Acima da média</span>
+          <strong id="ges-kpi-corte" class="kpi-valor">—</strong>
+        </div>
+        <div class="kpi-card kpi-alerta">
+          <span class="kpi-rotulo">Turmas / Profs</span>
+          <strong id="ges-kpi-cobertura" class="kpi-valor kpi-valor-menor">0 / 0</strong>
+        </div>
+      </div>
+
+      <!-- Gráfico 1 Gestão: Média por Turma (5º ao 9º ano) -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Média por Turma (5º ao 9º Ano)</h2>
+            <p class="texto-apoio">Comparativo entre as turmas da escola</p>
+          </div>
+        </div>
+        <div id="ges-grafico-turmas" class="grafico-barras-box"></div>
+      </article>
+
+      <!-- Gráfico 2 Gestão: Média por Componente Curricular -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Média por Componente Curricular</h2>
+            <p class="texto-apoio">Desempenho por disciplina</p>
+          </div>
+        </div>
+        <div id="ges-grafico-disciplinas" class="grafico-barras-box"></div>
+      </article>
+
+      <!-- Gráfico 3 Gestão: Cobertura de Lançamentos -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Cobertura de Lançamentos</h2>
+            <p class="texto-apoio">Professores com provas lançadas vs. avaliações pendentes</p>
+          </div>
+        </div>
+        <div id="ges-grafico-cobertura" class="lista-cobertura-box"></div>
+      </article>
+
+      <!-- Seção 4 Gestão: Detalhes quando uma Avaliação específica é filtrada -->
+      <div id="ges-bloco-avaliacao-detalhe" class="oculto">
+        <article class="card">
+          <div class="card-cabecalho">
+            <div>
+              <h2>Distribuição de Notas (Avaliação Selecionada)</h2>
+              <p id="ges-av-detalhe-titulo" class="texto-apoio"></p>
+            </div>
+          </div>
+          <div id="ges-grafico-faixas-av" class="grafico-colunas-box"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-cabecalho">
+            <div>
+              <h2>% de Acerto por Questão</h2>
+              <p class="texto-apoio">Diagnóstico questão a questão da avaliação filtrada</p>
+            </div>
+          </div>
+          <div id="ges-grafico-questoes-av" class="grafico-barras-box"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-cabecalho">
+            <div>
+              <h2>Alunos da Avaliação</h2>
+              <p class="texto-apoio">Toque em um aluno para conferir suas respostas</p>
+            </div>
+            <span id="ges-badge-alunos-av" class="chip-info">0 alunos</span>
+          </div>
+          <div class="campo-form campo-busca-painel">
+            <input type="search" id="ges-busca-aluno-av" placeholder="Buscar aluno pelo nome..." autocomplete="off">
+          </div>
+          <div id="ges-lista-alunos-av" class="lista-painel-alunos"></div>
+          <div id="ges-box-carregar-mais-av" class="acoes-integracao oculto">
+            <button type="button" id="btn-ges-carregar-mais-av" class="btn btn-secundario">Carregar mais alunos</button>
+          </div>
+        </article>
+      </div>
+
+      <footer class="credito-rodape no-print">Idealizado por Professor Benílton</footer>
+    </section>
+
+    <!-- ====================================================================
+         ABA: FOLHA (MODELOS DE GABARITO, ATRIBUIÇÕES E IMPRESSÃO 1/2/4 POR A4)
+         ==================================================================== -->
+    <section id="aba-folha" class="aba-tela" role="tabpanel" aria-label="Gerar folha de gabarito">
+      <article class="card no-print">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Folha de Gabarito (Papel A4)</h2>
+            <p class="texto-apoio">Escolha o modelo, a turma e imprima com economia de papel</p>
+          </div>
+          <span id="badge-resumo-folha" class="chip-info">10 questões</span>
+        </div>
+
+        <!-- Seleção rápida filtrada por Atribuições do professor -->
+        <div class="grid-form">
+          <div class="campo-form">
+            <label for="folha-select-modelo">Modelo de Gabarito</label>
+            <select id="folha-select-modelo">
+              <option value="">Usar formato da avaliação ativa</option>
+            </select>
+          </div>
+
+          <div class="campo-form">
+            <label for="folha-select-avaliacao">Avaliação (cabeçalho da folha)</label>
+            <select id="folha-select-avaliacao">
+              <option value="">— Selecione uma avaliação —</option>
+            </select>
+          </div>
+
+          <div class="campo-form">
+            <label for="folha-select-disciplina">Disciplina</label>
+            <select id="folha-select-disciplina">
+              <option value="">Padrão da avaliação</option>
+            </select>
+          </div>
+
+          <div class="campo-form">
+            <label for="folha-select-turma">Turma</label>
+            <select id="folha-select-turma">
+              <option value="">Padrão da avaliação</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="campo-form bloco-layout-folha">
+          <span class="rotulo-grupo">Cartões por folha A4</span>
+          <div class="grupo-segmentado grupo-3" role="radiogroup" aria-label="Folhas por página">
+            <button type="button" class="btn-segmento ativo" data-modo-folha="1-por-pagina" aria-pressed="true">1 por A4</button>
+            <button type="button" class="btn-segmento" data-modo-folha="2-por-pagina" aria-pressed="false">2 por A4</button>
+            <button type="button" class="btn-segmento" data-modo-folha="4-por-pagina" aria-pressed="false">4 por A4 (2×2)</button>
+          </div>
+          <p class="orientacao-layout-a4">
+            <strong>Recomendação:</strong> 4 por A4 (até 10 questões) • 2 por A4 (10 a 20 questões) • 1 por A4 (20 a 30 questões).
+          </p>
+        </div>
+
+        <div id="aviso-layout-folha" class="aviso-alerta oculto"></div>
+
+        <div class="acoes-folha">
+          <button type="button" id="btn-imprimir-folha" class="btn btn-primario btn-grande">
+            Imprimir / Salvar PDF
+          </button>
+          <button type="button" id="btn-baixar-png-folha" class="btn btn-secundario btn-grande">
+            Baixar Imagem (PNG)
+          </button>
+        </div>
+
+        <p class="dica-suave">
+          <strong>Dica de impressão:</strong> use papel A4, orientação Retrato. As linhas alternadas ajudam o aluno a não pular questão e os <strong>4 quadrados pretos dos cantos</strong> garantem a leitura pela câmera.
+        </p>
+      </article>
+
+      <!-- Folha A4 real (visível na tela e exclusiva na impressão) -->
+      <div id="area-impressao" class="container-preview-a4">
+        <canvas id="canvas-folha-a4" class="canvas-folha-a4" aria-label="Pré-visualização da folha de gabarito em papel A4"></canvas>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ABA: RESULTADOS (ENVIO PARA PLANILHA, CONSULTA DIRETOR E CSV)
+         ==================================================================== -->
+    <section id="aba-resultados" class="aba-tela no-print" role="tabpanel" aria-label="Resultados">
+      <!-- Filtro por Avaliação -->
+      <article class="card card-compacto">
+        <div class="grid-form">
+          <div class="campo-form campo-cheio">
+            <label for="filtro-resultados-avaliacao">Filtrar por Avaliação</label>
+            <select id="filtro-resultados-avaliacao">
+              <option value="">Todas as avaliações</option>
+            </select>
+          </div>
+          <div id="box-busca-resultados-diretor" class="campo-form campo-cheio oculto">
+            <label for="input-busca-resultados">Buscar aluno ou turma</label>
+            <input type="search" id="input-busca-resultados" placeholder="Digite o nome do aluno ou turma..." autocomplete="off">
+          </div>
+        </div>
+      </article>
+
+      <!-- Cartões de Resumo -->
+      <div class="grid-kpis">
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Provas Corrigidas</span>
+          <strong id="res-total" class="kpi-valor">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-rotulo">Média</span>
+          <strong id="res-media" class="kpi-valor">—</strong>
+        </div>
+        <div class="kpi-card kpi-verde">
+          <span class="kpi-rotulo">Maior Nota</span>
+          <strong id="res-maior" class="kpi-valor">—</strong>
+        </div>
+        <div class="kpi-card kpi-alerta">
+          <span class="kpi-rotulo">Menor Nota</span>
+          <strong id="res-menor" class="kpi-valor">—</strong>
+        </div>
+      </div>
+
+      <!-- Barra de Ações -->
+      <article class="card">
+        <div class="card-cabecalho">
+          <h2 id="titulo-card-resultados">Provas Salvas no Celular</h2>
+          <span id="badge-pendentes-cabecalho" class="chip-info">0 pendentes</span>
+        </div>
+
+        <div id="banner-pendentes-envio" class="banner-pendentes oculto">
+          <span id="texto-pendentes-envio">0 provas aguardando envio.</span>
+        </div>
+
+        <div class="acoes-resultados">
+          <button type="button" id="btn-enviar-pendentes" class="btn btn-destaque btn-grande">
+            Enviar provas salvas
+          </button>
+          <button type="button" id="btn-atualizar-resultados-diretor" class="btn btn-primario btn-grande oculto">
+            Atualizar dados
+          </button>
+          <button type="button" id="btn-exportar-csv" class="btn btn-primario btn-grande">
+            Exportar CSV (Excel)
+          </button>
+          <button type="button" id="btn-limpar-resultados" class="btn btn-perigo-suave oculto">
+            Limpar Resultados Locais
+          </button>
+        </div>
+
+        <div id="status-envio-resultados" class="status-sincronizacao oculto" aria-live="polite"></div>
+
+        <p id="dica-resultados-texto" class="dica-suave">
+          As notas ficam salvas no celular mesmo sem internet. Quando estiver online, toque em <strong>Enviar provas salvas</strong> ou use <strong>Exportar CSV</strong> como backup.
+        </p>
+
+        <div id="lista-resultados" class="lista-resultados"></div>
+
+        <div id="box-carregar-mais-resultados" class="acoes-integracao oculto">
+          <button type="button" id="btn-carregar-mais-resultados" class="btn btn-secundario">
+            Carregar mais resultados
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- ====================================================================
+         ABA: CONFIGURAR (LOGIN LIMPO, AVALIAÇÃO, MODELOS, GABARITO E ALUNOS)
+         ==================================================================== -->
+    <section id="aba-configurar" class="aba-tela ativa no-print" role="tabpanel" aria-label="Configurar">
+      <!-- 1. Acesso / Login limpo -->
       <article id="card-acesso" class="card">
         <div class="card-cabecalho">
           <div>
-            <h2>Acesso do Professor / Admin</h2>
-            <p id="subtitulo-acesso" class="texto-apoio">Entre com seu usuário e PIN para carregar suas turmas e avaliações</p>
+            <h2 id="titulo-card-acesso">Entrar no Gabarito Fácil</h2>
+            <p id="subtitulo-acesso" class="texto-apoio">Escolha seu nome e digite seu PIN</p>
           </div>
           <span id="badge-papel-acesso" class="chip-info">Desconectado</span>
         </div>
 
-        <!-- Formulário de Login (exibido quando não autenticado ou ao trocar usuário) -->
+        <!-- Formulário de Login (quando não autenticado) -->
         <div id="area-login">
-          <details id="detalhes-conexao-login" class="bloco-integracao" open>
-            <summary>Conexão com a Planilha Google (URL /exec)</summary>
+          <div class="grid-form bloco-login-campos">
+            <div id="campo-login-escola" class="campo-form campo-cheio oculto">
+              <label for="login-select-escola">Escola</label>
+              <select id="login-select-escola">
+                <option value="">Todas as escolas</option>
+              </select>
+            </div>
+
+            <div class="campo-form campo-cheio">
+              <label for="login-select-professor">Usuário</label>
+              <select id="login-select-professor">
+                <option value="">— Selecione seu nome —</option>
+              </select>
+            </div>
+
+            <div class="campo-form campo-cheio">
+              <label for="login-input-pin">PIN</label>
+              <input type="password" id="login-input-pin" placeholder="Digite seu PIN numérico" inputmode="numeric" autocomplete="current-password">
+            </div>
+          </div>
+
+          <div class="acoes-integracao">
+            <button type="button" id="btn-fazer-login" class="btn btn-primario btn-grande">
+              Entrar
+            </button>
+          </div>
+
+          <!-- Configurações técnicas recolhidas quando a URL /exec já estiver salva -->
+          <details id="detalhes-conexao-login" class="bloco-integracao bloco-tecnico-login">
+            <summary>Configuração inicial (técnico)</summary>
             <div class="bloco-integracao-conteudo">
               <div class="campo-form">
                 <label for="cfg-url-apps-script">URL do Google Apps Script (termina em /exec)</label>
@@ -59,73 +697,54 @@
               </div>
 
               <div class="campo-form">
-                <label for="cfg-chave-acesso">Chave de acesso global (opcional — Config.chaveAcesso)</label>
+                <label for="cfg-chave-acesso">Chave de acesso global (opcional)</label>
                 <div class="linha-senha">
                   <input type="password" id="cfg-chave-acesso" placeholder="Deixe em branco se não usar senha global" autocomplete="off">
                   <button type="button" id="btn-mostrar-chave" class="btn btn-fantasma btn-pequeno" aria-pressed="false">Mostrar</button>
                 </div>
               </div>
 
+              <div class="campo-form">
+                <label for="login-input-id-manual">ID manual (opcional — ex.: ADMIN, DIR01, PROF01)</label>
+                <input type="text" id="login-input-id-manual" placeholder="Use apenas se seu nome não aparecer na lista" autocomplete="username">
+              </div>
+
               <button type="button" id="btn-carregar-professores" class="btn btn-secundario btn-cheio">
-                Carregar lista de professores da Planilha
+                Atualizar lista de usuários
+              </button>
+
+              <button type="button" id="btn-modo-local" class="btn btn-fantasma btn-cheio">
+                Usar sem planilha (somente neste celular)
               </button>
             </div>
           </details>
 
-          <div class="grid-form bloco-login-campos">
-            <div class="campo-form campo-cheio">
-              <label for="login-select-professor">Selecione seu perfil (Professor ou Administrador)</label>
-              <select id="login-select-professor">
-                <option value="">— Carregue a planilha ou selecione um perfil —</option>
-              </select>
-            </div>
-
-            <div class="campo-form">
-              <label for="login-input-id-manual">Ou digite o ID (ex: ADMIN, PROF01)</label>
-              <input type="text" id="login-input-id-manual" placeholder="Opcional se escolheu acima" autocomplete="username">
-            </div>
-
-            <div class="campo-form">
-              <label for="login-input-pin">PIN de acesso</label>
-              <input type="password" id="login-input-pin" placeholder="Digite seu PIN" inputmode="numeric" autocomplete="current-password">
-            </div>
-          </div>
-
-          <div class="acoes-integracao">
-            <button type="button" id="btn-fazer-login" class="btn btn-primario btn-grande">
-              Entrar e Sincronizar
-            </button>
-            <button type="button" id="btn-modo-local" class="btn btn-fantasma">
-              Usar em Modo Local Offline (sem planilha)
-            </button>
-          </div>
-
           <p class="credito-rodape credito-rodape-login no-print">Idealizado por Professor Benílton</p>
         </div>
 
-        <!-- Painel de Sessão Ativa (exibido após entrar) -->
+        <!-- Painel de Sessão Ativa (quando autenticado) -->
         <div id="area-sessao-ativa" class="oculto">
           <div class="box-sessao-ativa">
             <div>
               <strong id="sessao-usuario-nome" class="sessao-nome">Professor</strong>
-              <p id="sessao-usuario-detalhe" class="texto-apoio">Disciplina • Perfil</p>
+              <p id="sessao-usuario-detalhe" class="texto-apoio">Perfil • Salvo no celular</p>
             </div>
             <button type="button" id="btn-sair-sessao" class="btn btn-fantasma btn-pequeno">Trocar usuário / Sair</button>
           </div>
 
           <label class="checkbox-linha" for="cfg-auto-atualizar">
             <input type="checkbox" id="cfg-auto-atualizar" checked>
-            <span>Atualizar automaticamente da planilha ao abrir (quando houver internet)</span>
+            <span>Atualizar dados automaticamente ao abrir (quando houver internet)</span>
           </label>
 
           <div class="acoes-integracao">
             <button type="button" id="btn-puxar-planilha" class="btn btn-primario btn-grande">
-              Atualizar dados da Planilha (Planilha → App)
+              Atualizar dados
             </button>
           </div>
 
-          <details class="bloco-integracao bloco-conexao-compacto">
-            <summary>Alterar URL do Apps Script ou Chave Global</summary>
+          <details id="detalhes-conexao-sessao" class="bloco-integracao bloco-conexao-compacto">
+            <summary>Configuração inicial (técnico)</summary>
             <div class="bloco-integracao-conteudo">
               <div class="campo-form">
                 <label for="cfg-url-sessao">URL do Google Apps Script (/exec)</label>
@@ -133,29 +752,44 @@
               </div>
               <div class="campo-form">
                 <label for="cfg-chave-sessao">Chave de acesso global (opcional)</label>
-                <input type="password" id="cfg-chave-sessao" placeholder="Mesma chaveAcesso da aba Config" autocomplete="off">
+                <input type="password" id="cfg-chave-sessao" placeholder="Deixe em branco se não usar" autocomplete="off">
               </div>
             </div>
           </details>
         </div>
 
         <div id="status-sincronizacao-config" class="status-sincronizacao" aria-live="polite">
-          Conecte sua Planilha Google ou entre em Modo Local Offline para começar.
+          Escolha seu usuário e digite o PIN para entrar.
         </div>
       </article>
 
-      <!-- 2. Seletor de Avaliação e Turma Ativa -->
-      <article id="card-avaliacao-ativa" class="card">
+      <!-- 2. Avaliação Ativa -->
+      <article id="card-avaliacao-ativa" class="card oculto">
         <div class="card-cabecalho">
           <div>
             <h2>Avaliação Ativa</h2>
-            <p class="texto-apoio">Troque de turma/prova sem perder resultados pendentes offline</p>
+            <p class="texto-apoio">Troque de turma ou prova sem perder resultados salvos no celular</p>
           </div>
           <span id="badge-trava-avaliacao" class="chip-info">Somente leitura</span>
         </div>
 
+        <div id="box-filtros-atribuicao-config" class="grid-form oculto">
+          <div class="campo-form">
+            <label for="cfg-filtro-disciplina">Minhas Disciplinas</label>
+            <select id="cfg-filtro-disciplina">
+              <option value="">Todas as minhas disciplinas</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="cfg-filtro-turma">Minhas Turmas</label>
+            <select id="cfg-filtro-turma">
+              <option value="">Todas as minhas turmas</option>
+            </select>
+          </div>
+        </div>
+
         <div class="campo-form">
-          <label for="select-avaliacao-ativa">Escolha a Turma e Avaliação</label>
+          <label for="select-avaliacao-ativa">Escolha a Avaliação</label>
           <select id="select-avaliacao-ativa">
             <option value="">— Nenhuma avaliação disponível —</option>
           </select>
@@ -163,15 +797,15 @@
 
         <div id="resumo-avaliacao-ativa" class="resumo-aval-grid"></div>
 
-        <!-- Campos editáveis rápidos apenas no Modo Local Offline (sem planilha) -->
+        <!-- Campos editáveis rápidos apenas no Modo Local Offline -->
         <div id="box-campos-modo-local" class="grid-form oculto">
           <div class="campo-form campo-cheio">
             <label for="local-escola">Escola / Instituição</label>
-            <input type="text" id="local-escola" placeholder="Ex: E.E. Professor Paulo Freire">
+            <input type="text" id="local-escola" placeholder="Ex: ETI Desembargador Felismino Guedes">
           </div>
           <div class="campo-form">
             <label for="local-professor">Professor(a)</label>
-            <input type="text" id="local-professor" placeholder="Ex: Prof. Maria Silva">
+            <input type="text" id="local-professor" placeholder="Seu nome">
           </div>
           <div class="campo-form">
             <label for="local-disciplina">Disciplina</label>
@@ -207,14 +841,74 @@
           <div id="texto-bloqueio-professor">🔒 Somente leitura.</div>
           <div class="acoes-linha-compacta">
             <button type="button" id="btn-desbloquear-prof" class="btn btn-pequeno btn-secundario oculto">Desbloquear edição</button>
-            <button type="button" id="btn-salvar-gab-prof" class="btn btn-pequeno btn-sucesso oculto">Salvar Gabarito na Planilha</button>
+            <button type="button" id="btn-salvar-gab-prof" class="btn btn-pequeno btn-sucesso oculto">Salvar Gabarito</button>
             <button type="button" id="btn-travar-prof" class="btn btn-pequeno btn-fantasma oculto">Travar</button>
           </div>
         </div>
       </article>
 
-      <!-- 3. Gabarito Oficial -->
-      <article class="card">
+      <!-- 3. Modelos de Gabarito -->
+      <article id="card-modelos-gabarito" class="card oculto">
+        <div class="card-cabecalho">
+          <div>
+            <h2>Modelos de Gabarito</h2>
+            <p class="texto-apoio">Aplique formatos prontos na folha (questões, alternativas e layout A4)</p>
+          </div>
+          <span id="badge-qtd-modelos" class="chip-info">0 modelos</span>
+        </div>
+
+        <div id="lista-modelos-gabarito" class="lista-modelos-ui"></div>
+
+        <details id="detalhes-criar-modelo" class="bloco-integracao oculto">
+          <summary id="titulo-form-modelo">+ Criar / editar meu modelo de gabarito</summary>
+          <div class="bloco-integracao-conteudo">
+            <input type="hidden" id="mod-id-editando" value="">
+            <div class="grid-form">
+              <div class="campo-form campo-cheio">
+                <label for="mod-nome">Nome do modelo</label>
+                <input type="text" id="mod-nome" placeholder="Ex: Prova 15 questões A–D (2 por A4)">
+              </div>
+              <div class="campo-form">
+                <label for="mod-disciplina">Disciplina (opcional)</label>
+                <select id="mod-disciplina">
+                  <option value="">Qualquer disciplina</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="mod-questoes">Questões (5 a 30)</label>
+                <input type="number" id="mod-questoes" min="5" max="30" value="10" inputmode="numeric">
+              </div>
+              <div class="campo-form">
+                <label for="mod-alternativas">Alternativas</label>
+                <select id="mod-alternativas">
+                  <option value="4">4 opções (A–D)</option>
+                  <option value="5">5 opções (A–E)</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="mod-layout-a4">Layout na folha A4</label>
+                <select id="mod-layout-a4">
+                  <option value="4">4 por A4 (até 10 questões)</option>
+                  <option value="2">2 por A4 (10 a 20 questões)</option>
+                  <option value="1">1 por A4 (20 a 30 questões)</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="mod-nota-max">Nota Máxima</label>
+                <input type="number" id="mod-nota-max" min="0.5" max="1000" step="0.5" value="10" inputmode="decimal">
+              </div>
+            </div>
+
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-salvar-modelo" class="btn btn-primario">Salvar Modelo</button>
+              <button type="button" id="btn-limpar-form-modelo" class="btn btn-fantasma">Limpar</button>
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- 4. Gabarito Oficial -->
+      <article id="card-gabarito-oficial" class="card oculto">
         <div class="card-cabecalho">
           <div>
             <h2>Gabarito Oficial</h2>
@@ -235,8 +929,8 @@
         </div>
       </article>
 
-      <!-- 4. Alunos da Turma Ativa -->
-      <article class="card">
+      <!-- 5. Alunos da Turma Ativa -->
+      <article id="card-alunos-turma" class="card oculto">
         <div class="card-cabecalho">
           <div>
             <h2 id="titulo-card-alunos">Alunos da Turma</h2>
@@ -262,7 +956,7 @@
 
           <div id="box-btn-salvar-alunos-planilha" class="acoes-integracao oculto">
             <button type="button" id="btn-salvar-alunos-planilha" class="btn btn-destaque">
-              Salvar Alunos desta Turma na Planilha
+              Salvar Alunos desta Turma
             </button>
           </div>
         </div>
@@ -270,67 +964,239 @@
         <ul id="lista-alunos" class="lista-alunos"></ul>
       </article>
 
-      <!-- 5. PAINEL EXCLUSIVO DO ADMINISTRADOR -->
-      <article id="painel-admin" class="card card-admin oculto">
+      <footer class="credito-rodape no-print">Idealizado por Professor Benílton</footer>
+    </section>
+
+    <!-- ====================================================================
+         ABA: ADMIN (EXCLUSIVA ADMINISTRADOR — CRUD COMPLETO V3 EM 9 SEÇÕES)
+         ==================================================================== -->
+    <section id="aba-admin" class="aba-tela no-print" role="tabpanel" aria-label="Administração">
+      <article class="card card-admin">
         <div class="card-cabecalho">
           <div>
             <h2>🛡️ Painel do Administrador</h2>
-            <p class="texto-apoio">Gerencie escola, professores, PINs, avaliações e bloqueios direto na Planilha</p>
+            <p id="adm-subtitulo-status" class="texto-apoio">Gerencie escolas, turmas, disciplinas, professores, atribuições, alunos, modelos e avaliações</p>
           </div>
-          <span class="chip-admin">Admin</span>
+          <div class="acoes-linha-compacta">
+            <button type="button" id="btn-adm-recarregar" class="btn btn-secundario btn-pequeno">Atualizar dados</button>
+            <span class="chip-admin">Admin</span>
+          </div>
         </div>
 
-        <!-- 5.1 Escola e Configurações Globais -->
-        <details class="bloco-admin-sec">
-          <summary>1. Escola e Configurações Globais</summary>
-          <div class="bloco-admin-conteudo">
+        <!-- Banner de status do Admin e sugestão imediata de "Desativar em vez de excluir" -->
+        <div id="adm-status-global" class="status-sincronizacao oculto" aria-live="polite"></div>
+        <div id="adm-banner-exclusao-bloqueada" class="aviso-alerta oculto">
+          <div id="adm-texto-exclusao-bloqueada"></div>
+          <div class="acoes-linha-compacta">
+            <button type="button" id="btn-adm-desativar-em-vez-excluir" class="btn btn-primario btn-pequeno">Desativar em vez de excluir</button>
+            <button type="button" id="btn-adm-fechar-banner-excl" class="btn btn-fantasma btn-pequeno">Fechar</button>
+          </div>
+        </div>
+
+        <!-- Sub-abas do Painel Admin (roláveis no celular, em grade confortável no notebook) -->
+        <div class="adm-subnav" role="tablist" aria-label="Seções do Painel Admin">
+          <button type="button" class="adm-tab-btn ativo" data-adm-tab="escolas">Escolas</button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="turmas">Turmas</button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="disciplinas">Disciplinas</button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="professores">Professores</button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="atribuicoes">Atribuições <em id="badge-adm-pend-atrib" class="adm-mini-badge oculto">0</em></button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="alunos">Alunos</button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="modelos">Modelos</button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="avaliacoes">Avaliações</button>
+          <button type="button" class="adm-tab-btn" data-adm-tab="config">Configurações</button>
+        </div>
+
+        <!-- ================= 1. ESCOLAS ================= -->
+        <div id="adm-sec-escolas" class="adm-secao ativa">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-esc-busca" placeholder="Buscar escola..." autocomplete="off">
+            <select id="adm-esc-status" aria-label="Filtrar status de escolas">
+              <option value="SIM">Ativas</option>
+              <option value="NAO">Inativas</option>
+              <option value="TODOS">Todas</option>
+            </select>
+            <button type="button" id="btn-adm-esc-novo" class="btn btn-primario btn-pequeno">+ Nova Escola</button>
+          </div>
+
+          <div id="adm-form-escola-box" class="adm-form-card oculto">
+            <h3 id="adm-esc-form-titulo" class="subtitulo-admin">Nova Escola</h3>
             <div class="grid-form">
-              <div class="campo-form campo-cheio">
-                <label for="adm-escola">Nome da Escola / Instituição</label>
-                <input type="text" id="adm-escola" placeholder="Ex: E.E. Professor Paulo Freire">
+              <div class="campo-form">
+                <label for="adm-esc-id">EscolaID (auto se vazio)</label>
+                <input type="text" id="adm-esc-id" placeholder="Ex: ESC02">
+              </div>
+              <div class="campo-form">
+                <label for="adm-esc-codigo">Código INEP / Interno (opcional)</label>
+                <input type="text" id="adm-esc-codigo" placeholder="Opcional">
               </div>
               <div class="campo-form campo-cheio">
-                <label for="adm-bloqueio-padrao">Novas avaliações nascem bloqueadas para o professor?</label>
-                <select id="adm-bloqueio-padrao">
-                  <option value="SIM">SIM — Bloqueadas por padrão (recomendado)</option>
-                  <option value="NAO">NAO — Editáveis pelo professor responsável</option>
+                <label for="adm-esc-nome">Nome da Escola</label>
+                <input type="text" id="adm-esc-nome" placeholder="Ex: ETI Desembargador Felismino Guedes (ETIDFG)">
+              </div>
+              <div class="campo-form">
+                <label for="adm-esc-ativa">Ativa</label>
+                <select id="adm-esc-ativa">
+                  <option value="SIM">SIM</option>
+                  <option value="NAO">NAO</option>
                 </select>
               </div>
             </div>
-            <button type="button" id="btn-adm-salvar-config" class="btn btn-primario">Salvar Configurações Globais</button>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-esc-salvar" class="btn btn-sucesso">Salvar Escola</button>
+              <button type="button" id="btn-adm-esc-cancelar" class="btn btn-fantasma">Cancelar</button>
+            </div>
           </div>
-        </details>
 
-        <!-- 5.2 Gerenciar Professores e PINs -->
-        <details class="bloco-admin-sec">
-          <summary>2. Gerenciar Professores e PINs</summary>
-          <div class="bloco-admin-conteudo">
-            <div id="adm-lista-professores" class="lista-admin-itens"></div>
+          <div id="adm-lista-escolas" class="lista-admin-itens"></div>
+        </div>
 
-            <div class="divisor-suave"></div>
-            <h3 id="adm-titulo-form-prof" class="subtitulo-admin">Cadastrar / Editar Usuário</h3>
+        <!-- ================= 2. TURMAS ================= -->
+        <div id="adm-sec-turmas" class="adm-secao">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-tur-busca" placeholder="Buscar turma..." autocomplete="off">
+            <select id="adm-tur-filtro-escola" aria-label="Filtrar escola das turmas">
+              <option value="">Todas escolas</option>
+            </select>
+            <select id="adm-tur-status" aria-label="Filtrar status das turmas">
+              <option value="SIM">Ativas</option>
+              <option value="NAO">Inativas</option>
+              <option value="TODOS">Todas</option>
+            </select>
+            <button type="button" id="btn-adm-tur-novo" class="btn btn-primario btn-pequeno">+ Nova Turma</button>
+          </div>
 
+          <div id="adm-form-turma-box" class="adm-form-card oculto">
+            <h3 id="adm-tur-form-titulo" class="subtitulo-admin">Nova Turma</h3>
+            <input type="hidden" id="adm-tur-nome-original" value="">
             <div class="grid-form">
               <div class="campo-form">
-                <label for="adm-prof-id">ID (ex: PROF03)</label>
-                <input type="text" id="adm-prof-id" placeholder="PROF03">
+                <label for="adm-tur-id">TurmaID (auto se vazio)</label>
+                <input type="text" id="adm-tur-id" placeholder="Ex: TUR-011">
               </div>
               <div class="campo-form">
-                <label for="adm-prof-pin">Novo PIN (deixe em branco para manter)</label>
-                <input type="password" id="adm-prof-pin" placeholder="Ex: 4829" inputmode="numeric" autocomplete="new-password">
+                <label for="adm-tur-escola">Escola</label>
+                <select id="adm-tur-escola"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-tur-nome">Nome da Turma</label>
+                <input type="text" id="adm-tur-nome" placeholder="Ex: 8º Ano A">
+              </div>
+              <div class="campo-form">
+                <label for="adm-tur-ano">Ano / Série</label>
+                <select id="adm-tur-ano">
+                  <option value="5º Ano">5º Ano</option>
+                  <option value="6º Ano">6º Ano</option>
+                  <option value="7º Ano">7º Ano</option>
+                  <option value="8º Ano">8º Ano</option>
+                  <option value="9º Ano">9º Ano</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-tur-turno">Turno</label>
+                <select id="adm-tur-turno">
+                  <option value="Integral">Integral</option>
+                  <option value="Manhã">Manhã</option>
+                  <option value="Tarde">Tarde</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-tur-ativa">Ativa</label>
+                <select id="adm-tur-ativa">
+                  <option value="SIM">SIM</option>
+                  <option value="NAO">NAO</option>
+                </select>
+              </div>
+            </div>
+            <label id="adm-tur-box-propagar" class="checkbox-linha oculto" for="adm-tur-propagar">
+              <input type="checkbox" id="adm-tur-propagar" checked>
+              <span>Atualizar também nos alunos, avaliações e resultados já vinculados</span>
+            </label>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-tur-salvar" class="btn btn-sucesso">Salvar Turma</button>
+              <button type="button" id="btn-adm-tur-cancelar" class="btn btn-fantasma">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="adm-lista-turmas" class="lista-admin-itens"></div>
+        </div>
+
+        <!-- ================= 3. DISCIPLINAS ================= -->
+        <div id="adm-sec-disciplinas" class="adm-secao">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-disc-busca" placeholder="Buscar disciplina..." autocomplete="off">
+            <select id="adm-disc-status" aria-label="Filtrar status das disciplinas">
+              <option value="SIM">Ativas</option>
+              <option value="NAO">Inativas</option>
+              <option value="TODOS">Todas</option>
+            </select>
+            <button type="button" id="btn-adm-disc-novo" class="btn btn-primario btn-pequeno">+ Nova Disciplina</button>
+          </div>
+
+          <div id="adm-form-disc-box" class="adm-form-card oculto">
+            <h3 id="adm-disc-form-titulo" class="subtitulo-admin">Nova Disciplina</h3>
+            <input type="hidden" id="adm-disc-nome-original" value="">
+            <div class="grid-form">
+              <div class="campo-form">
+                <label for="adm-disc-id">DisciplinaID (auto se vazio)</label>
+                <input type="text" id="adm-disc-id" placeholder="Ex: DISC-015">
+              </div>
+              <div class="campo-form">
+                <label for="adm-disc-ativa">Ativa</label>
+                <select id="adm-disc-ativa">
+                  <option value="SIM">SIM</option>
+                  <option value="NAO">NAO</option>
+                </select>
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-disc-nome">Nome da Disciplina</label>
+                <input type="text" id="adm-disc-nome" placeholder="Ex: Matemática">
+              </div>
+            </div>
+            <label id="adm-disc-box-propagar" class="checkbox-linha oculto" for="adm-disc-propagar">
+              <input type="checkbox" id="adm-disc-propagar" checked>
+              <span>Atualizar também nos professores, modelos, avaliações e resultados já vinculados</span>
+            </label>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-disc-salvar" class="btn btn-sucesso">Salvar Disciplina</button>
+              <button type="button" id="btn-adm-disc-cancelar" class="btn btn-fantasma">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="adm-lista-disciplinas" class="lista-admin-itens"></div>
+        </div>
+
+        <!-- ================= 4. PROFESSORES ================= -->
+        <div id="adm-sec-professores" class="adm-secao">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-prof-busca" placeholder="Buscar professor, ID ou disciplina..." autocomplete="off">
+            <select id="adm-prof-status" aria-label="Filtrar status de professores">
+              <option value="SIM">Ativos</option>
+              <option value="NAO">Inativos</option>
+              <option value="TODOS">Todos</option>
+            </select>
+            <button type="button" id="btn-adm-prof-novo" class="btn btn-primario btn-pequeno">+ Novo Usuário</button>
+          </div>
+
+          <div id="adm-form-prof-box" class="adm-form-card oculto">
+            <h3 id="adm-titulo-form-prof" class="subtitulo-admin">Cadastrar / Editar Usuário</h3>
+            <div class="grid-form">
+              <div class="campo-form">
+                <label for="adm-prof-id">ProfessorID (ex: PROF01, DIR01)</label>
+                <input type="text" id="adm-prof-id" placeholder="PROF01">
+              </div>
+              <div class="campo-form">
+                <label for="adm-prof-pin">Novo PIN (deixe vazio ao editar para manter)</label>
+                <input type="password" id="adm-prof-pin" placeholder="PIN numérico" inputmode="numeric" autocomplete="new-password">
               </div>
               <div class="campo-form campo-cheio">
                 <label for="adm-prof-nome">Nome completo</label>
-                <input type="text" id="adm-prof-nome" placeholder="Ex: Prof. Carla Mendes">
-              </div>
-              <div class="campo-form">
-                <label for="adm-prof-disciplina">Disciplina</label>
-                <input type="text" id="adm-prof-disciplina" placeholder="Ex: História">
+                <input type="text" id="adm-prof-nome" placeholder="Ex: Prof. Maria Silva">
               </div>
               <div class="campo-form">
                 <label for="adm-prof-papel">Papel</label>
                 <select id="adm-prof-papel">
                   <option value="Professor">Professor</option>
+                  <option value="Diretor">Diretor</option>
                   <option value="Admin">Admin</option>
                 </select>
               </div>
@@ -338,52 +1204,305 @@
                 <label for="adm-prof-ativo">Ativo</label>
                 <select id="adm-prof-ativo">
                   <option value="SIM">SIM</option>
-                  <option value="NAO">NAO (Bloqueado)</option>
+                  <option value="NAO">NAO</option>
                 </select>
               </div>
-              <div class="campo-form">
+              <div class="campo-form campo-cheio">
+                <span class="rotulo-grupo">Escolas vinculadas (EscolaIDs)</span>
+                <div id="adm-prof-escolas-checks" class="grupo-checks-admin"></div>
+              </div>
+              <div class="campo-form campo-cheio">
+                <span class="rotulo-grupo">Disciplinas vinculadas (DisciplinasLista)</span>
+                <div id="adm-prof-disc-checks" class="grupo-checks-admin"></div>
+              </div>
+              <div class="campo-form campo-cheio">
                 <label for="adm-prof-obs">Observação</label>
                 <input type="text" id="adm-prof-obs" placeholder="Opcional">
               </div>
             </div>
-
             <div class="acoes-linha-admin">
-              <button type="button" id="btn-adm-salvar-prof" class="btn btn-primario">Salvar Usuário na Planilha</button>
-              <button type="button" id="btn-adm-limpar-prof" class="btn btn-fantasma">Limpar Formulário</button>
+              <button type="button" id="btn-adm-salvar-prof" class="btn btn-sucesso">Salvar Usuário</button>
+              <button type="button" id="btn-adm-limpar-prof" class="btn btn-fantasma">Cancelar</button>
             </div>
           </div>
-        </details>
 
-        <!-- 5.3 Gerenciar Avaliações (Criar, Editar, Duplicar, Bloquear/Desbloquear) -->
-        <details class="bloco-admin-sec" open>
-          <summary>3. Criar, Editar, Duplicar ou Bloquear Avaliações</summary>
-          <div class="bloco-admin-conteudo">
+          <div id="adm-lista-professores" class="lista-admin-itens"></div>
+        </div>
+
+        <!-- ================= 5. ATRIBUIÇÕES ================= -->
+        <div id="adm-sec-atribuicoes" class="adm-secao">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-atr-busca" placeholder="Buscar professor, disciplina, turma ou aviso..." autocomplete="off">
+            <select id="adm-atr-filtro-prof" aria-label="Filtrar professor"><option value="">Todos professores</option></select>
+            <select id="adm-atr-filtro-disc" aria-label="Filtrar disciplina"><option value="">Todas disciplinas</option></select>
+            <select id="adm-atr-filtro-turma" aria-label="Filtrar turma"><option value="">Todas turmas</option></select>
+            <select id="adm-atr-status" aria-label="Filtrar status">
+              <option value="SIM">Ativas</option>
+              <option value="NAO">Inativas</option>
+              <option value="TODOS">Todas</option>
+            </select>
+            <button type="button" id="btn-adm-atr-novo" class="btn btn-primario btn-pequeno">+ Nova Atribuição</button>
+          </div>
+
+          <label class="checkbox-linha adm-check-pend" for="adm-atr-so-pendentes">
+            <input type="checkbox" id="adm-atr-so-pendentes">
+            <span>Mostrar só pendentes / sem turma ou com observação de conferência</span>
+          </label>
+
+          <div id="adm-form-atr-box" class="adm-form-card oculto">
+            <h3 id="adm-atr-form-titulo" class="subtitulo-admin">Nova Atribuição</h3>
+            <div class="grid-form">
+              <div class="campo-form">
+                <label for="adm-atr-id">AtribuicaoID (auto se vazio)</label>
+                <input type="text" id="adm-atr-id" placeholder="Ex: ATR169">
+              </div>
+              <div class="campo-form">
+                <label for="adm-atr-escola">Escola</label>
+                <select id="adm-atr-escola"></select>
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-atr-prof">Professor responsável</label>
+                <select id="adm-atr-prof"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-atr-disc">Disciplina</label>
+                <select id="adm-atr-disc"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-atr-turma">Turma</label>
+                <select id="adm-atr-turma"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-atr-ativa">Ativa</label>
+                <select id="adm-atr-ativa">
+                  <option value="SIM">SIM</option>
+                  <option value="NAO">NAO</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-atr-obs">Observação</label>
+                <input type="text" id="adm-atr-obs" placeholder="Limpe após revisar">
+              </div>
+            </div>
             <div class="acoes-linha-admin">
-              <button type="button" id="btn-adm-nova-avaliacao" class="btn btn-secundario btn-pequeno">+ Nova Avaliação</button>
-              <button type="button" id="btn-adm-duplicar-avaliacao" class="btn btn-secundario btn-pequeno">Duplicar Atual</button>
-              <button type="button" id="btn-adm-alternar-bloqueio" class="btn btn-fantasma btn-pequeno">Bloquear / Desbloquear</button>
+              <button type="button" id="btn-adm-atr-salvar" class="btn btn-sucesso">Salvar Atribuição</button>
+              <button type="button" id="btn-adm-atr-cancelar" class="btn btn-fantasma">Cancelar</button>
+            </div>
+          </div>
+
+          <p id="adm-atr-contador" class="texto-apoio"></p>
+          <div id="adm-lista-atribuicoes" class="lista-admin-itens"></div>
+        </div>
+
+        <!-- ================= 6. ALUNOS ================= -->
+        <div id="adm-sec-alunos" class="adm-secao">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-alu-busca" placeholder="Buscar aluno ou código..." autocomplete="off">
+            <select id="adm-alu-filtro-escola" aria-label="Filtrar escola de alunos"><option value="">Todas escolas</option></select>
+            <select id="adm-alu-filtro-turma" aria-label="Filtrar turma de alunos"><option value="">Todas turmas</option></select>
+            <select id="adm-alu-status" aria-label="Filtrar status de alunos">
+              <option value="SIM">Ativos</option>
+              <option value="NAO">Inativos</option>
+              <option value="TODOS">Todos</option>
+            </select>
+            <button type="button" id="btn-adm-alu-novo" class="btn btn-primario btn-pequeno">+ Novo Aluno</button>
+            <button type="button" id="btn-adm-alu-abrir-lote" class="btn btn-destaque btn-pequeno">Importar lista em lote</button>
+          </div>
+
+          <!-- Cadastro Individual -->
+          <div id="adm-form-alu-box" class="adm-form-card oculto">
+            <h3 id="adm-alu-form-titulo" class="subtitulo-admin">Novo Aluno</h3>
+            <div class="grid-form">
+              <div class="campo-form">
+                <label for="adm-alu-id">ID / Código (auto se vazio)</label>
+                <input type="text" id="adm-alu-id" placeholder="Ex: A001">
+              </div>
+              <div class="campo-form">
+                <label for="adm-alu-escola">Escola</label>
+                <select id="adm-alu-escola"></select>
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-alu-nome">Nome completo do aluno</label>
+                <input type="text" id="adm-alu-nome" placeholder="Ex: Ana Clara Silva">
+              </div>
+              <div class="campo-form">
+                <label for="adm-alu-turma">Turma</label>
+                <select id="adm-alu-turma"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-alu-ativo">Ativo</label>
+                <select id="adm-alu-ativo">
+                  <option value="SIM">SIM</option>
+                  <option value="NAO">NAO</option>
+                </select>
+              </div>
+            </div>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-alu-salvar" class="btn btn-sucesso">Salvar Aluno</button>
+              <button type="button" id="btn-adm-alu-cancelar" class="btn btn-fantasma">Cancelar</button>
+            </div>
+          </div>
+
+          <!-- Importação em Lote -->
+          <div id="adm-form-alu-lote-box" class="adm-form-card oculto">
+            <h3 class="subtitulo-admin">Importar Lista de Alunos em Lote</h3>
+            <div class="grid-form">
+              <div class="campo-form">
+                <label for="adm-lote-escola">Escola</label>
+                <select id="adm-lote-escola"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-lote-turma">Turma de destino</label>
+                <select id="adm-lote-turma"></select>
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-lote-texto">Cole os nomes abaixo (1 aluno por linha)</label>
+                <textarea id="adm-lote-texto" rows="6" placeholder="Ana Clara Silva&#10;Bruno Oliveira&#10;Carlos Eduardo Souza"></textarea>
+                <small id="adm-lote-contagem" class="texto-apoio">0 alunos prontos para importar</small>
+              </div>
+            </div>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-lote-enviar" class="btn btn-destaque">Importar Alunos na Planilha</button>
+              <button type="button" id="btn-adm-lote-cancelar" class="btn btn-fantasma">Cancelar</button>
+            </div>
+          </div>
+
+          <p id="adm-alu-contador" class="texto-apoio"></p>
+          <div id="adm-lista-alunos" class="lista-admin-itens"></div>
+        </div>
+
+        <!-- ================= 7. MODELOS DE GABARITO ================= -->
+        <div id="adm-sec-modelos" class="adm-secao">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-mod-busca" placeholder="Buscar modelo..." autocomplete="off">
+            <select id="adm-mod-status" aria-label="Filtrar status de modelos">
+              <option value="SIM">Ativos</option>
+              <option value="NAO">Inativos</option>
+              <option value="TODOS">Todos</option>
+            </select>
+            <button type="button" id="btn-adm-mod-novo" class="btn btn-primario btn-pequeno">+ Novo Modelo</button>
+          </div>
+
+          <div id="adm-form-mod-box" class="adm-form-card oculto">
+            <h3 id="adm-mod-form-titulo" class="subtitulo-admin">Novo Modelo de Gabarito</h3>
+            <div class="grid-form">
+              <div class="campo-form">
+                <label for="adm-mod-id">ModeloID (auto se vazio)</label>
+                <input type="text" id="adm-mod-id" placeholder="Ex: MOD04">
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-escola">Escola</label>
+                <select id="adm-mod-escola"></select>
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-mod-nome">Nome do Modelo</label>
+                <input type="text" id="adm-mod-nome" placeholder="Ex: Prova 15 questões A–D (2 por A4)">
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-prof">Professor (ou ADMIN = Global)</label>
+                <select id="adm-mod-prof"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-disc">Disciplina (opcional)</label>
+                <select id="adm-mod-disc"><option value="">Todas / Geral</option></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-questoes">Questões (5 a 30)</label>
+                <input type="number" id="adm-mod-questoes" min="5" max="30" value="10" inputmode="numeric">
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-alts">Alternativas</label>
+                <select id="adm-mod-alts">
+                  <option value="4">4 opções (A–D)</option>
+                  <option value="5">5 opções (A–E)</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-layout">Layout A4</label>
+                <select id="adm-mod-layout">
+                  <option value="4">4 por A4 (até 10q)</option>
+                  <option value="2">2 por A4 (10 a 20q)</option>
+                  <option value="1">1 por A4 (20 a 30q)</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-nota">Nota Máxima</label>
+                <input type="number" id="adm-mod-nota" min="0.5" max="1000" step="0.5" value="10" inputmode="decimal">
+              </div>
+              <div class="campo-form">
+                <label for="adm-mod-ativo">Ativo</label>
+                <select id="adm-mod-ativo">
+                  <option value="SIM">SIM</option>
+                  <option value="NAO">NAO</option>
+                </select>
+              </div>
+            </div>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-mod-salvar" class="btn btn-sucesso">Salvar Modelo</button>
+              <button type="button" id="btn-adm-mod-cancelar" class="btn btn-fantasma">Cancelar</button>
+            </div>
+          </div>
+
+          <div id="adm-lista-modelos" class="lista-admin-itens"></div>
+        </div>
+
+        <!-- ================= 8. AVALIAÇÕES E GABARITOS ================= -->
+        <div id="adm-sec-avaliacoes" class="adm-secao">
+          <div class="adm-toolbar">
+            <input type="search" id="adm-av-busca" placeholder="Buscar avaliação, turma ou disciplina..." autocomplete="off">
+            <select id="adm-av-status" aria-label="Filtrar status de avaliações">
+              <option value="SIM">Ativas</option>
+              <option value="NAO">Inativas</option>
+              <option value="TODOS">Todas</option>
+            </select>
+            <button type="button" id="btn-adm-nova-avaliacao" class="btn btn-primario btn-pequeno">+ Nova Avaliação</button>
+          </div>
+
+          <div id="adm-form-av-box" class="adm-form-card oculto">
+            <div class="card-cabecalho">
+              <h3 id="adm-av-form-titulo" class="subtitulo-admin">Nova Avaliação e Gabarito</h3>
+              <button type="button" id="btn-adm-duplicar-avaliacao" class="btn btn-secundario btn-pequeno">Duplicar esta</button>
             </div>
 
             <div class="grid-form">
               <div class="campo-form">
-                <label for="adm-av-id">ID da Avaliação (auto se vazio)</label>
-                <input type="text" id="adm-av-id" placeholder="Ex: AV-002">
+                <label for="adm-av-id">AvaliacaoID (auto se vazio)</label>
+                <input type="text" id="adm-av-id" placeholder="Ex: AV-001">
+              </div>
+              <div class="campo-form">
+                <label for="adm-av-escola">Escola</label>
+                <select id="adm-av-escola"></select>
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-av-nome">Nome da Avaliação</label>
+                <input type="text" id="adm-av-nome" placeholder="Ex: Avaliação Bimestral 1">
               </div>
               <div class="campo-form">
                 <label for="adm-av-prof">Professor Responsável</label>
                 <select id="adm-av-prof"></select>
               </div>
-              <div class="campo-form campo-cheio">
-                <label for="adm-av-nome">Nome da Avaliação</label>
-                <input type="text" id="adm-av-nome" placeholder="Ex: Avaliação Bimestral 2">
+              <div class="campo-form">
+                <label for="adm-av-modelo">Aplicar Modelo (opcional)</label>
+                <select id="adm-av-modelo"><option value="">Personalizado</option></select>
               </div>
               <div class="campo-form">
                 <label for="adm-av-disciplina">Disciplina</label>
-                <input type="text" id="adm-av-disciplina" placeholder="Ex: Matemática">
+                <select id="adm-av-disciplina"></select>
               </div>
               <div class="campo-form">
                 <label for="adm-av-turma">Turma</label>
-                <input type="text" id="adm-av-turma" placeholder="Ex: 9º Ano A">
+                <select id="adm-av-turma"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-av-bimestre">Bimestre</label>
+                <select id="adm-av-bimestre">
+                  <option value="1º Bimestre">1º Bimestre</option>
+                  <option value="2º Bimestre">2º Bimestre</option>
+                  <option value="3º Bimestre">3º Bimestre</option>
+                  <option value="4º Bimestre">4º Bimestre</option>
+                  <option value="Diagnóstica">Diagnóstica</option>
+                  <option value="Recuperação">Recuperação</option>
+                </select>
               </div>
               <div class="campo-form">
                 <label for="adm-av-data">Data de Aplicação</label>
@@ -408,7 +1527,7 @@
                 <label for="adm-av-bloqueada">Bloqueada para Professor?</label>
                 <select id="adm-av-bloqueada">
                   <option value="SIM">SIM (Somente leitura)</option>
-                  <option value="NAO">NAO (Professor pode editar gabarito)</option>
+                  <option value="NAO">NAO (Professor pode editar)</option>
                 </select>
               </div>
               <div class="campo-form">
@@ -420,310 +1539,158 @@
               </div>
             </div>
 
+            <!-- Editor de Gabarito Oficial (Questão e Resposta A-D/A-E) -->
+            <div class="divisor-suave"></div>
+            <div class="card-cabecalho">
+              <div>
+                <h4 class="subtitulo-admin">Gabarito Oficial</h4>
+                <p id="adm-gab-resumo" class="texto-apoio">0 de 10 questões marcadas</p>
+              </div>
+              <button type="button" id="btn-adm-gab-limpar" class="btn btn-fantasma btn-pequeno">Limpar gabarito</button>
+            </div>
+            <div id="adm-grade-gabarito" class="grade-gabarito-v2"></div>
+
             <div class="acoes-linha-admin">
               <button type="button" id="btn-adm-salvar-avaliacao" class="btn btn-sucesso">Salvar Avaliação e Gabarito</button>
-              <button type="button" id="btn-adm-excluir-avaliacao" class="btn btn-perigo-suave">Excluir Avaliação</button>
+              <button type="button" id="btn-adm-av-cancelar" class="btn btn-fantasma">Cancelar</button>
             </div>
           </div>
-        </details>
+
+          <div id="adm-lista-avaliacoes" class="lista-admin-itens"></div>
+        </div>
+
+        <!-- ================= 9. CONFIGURAÇÕES GERAIS ================= -->
+        <div id="adm-sec-config" class="adm-secao">
+          <div class="adm-form-card">
+            <h3 class="subtitulo-admin">Configurações Gerais da Planilha</h3>
+            <div class="grid-form">
+              <div class="campo-form campo-cheio">
+                <label for="adm-escola">Nome da Escola Padrão</label>
+                <input type="text" id="adm-escola" placeholder="Ex: ETI Desembargador Felismino Guedes (ETIDFG)">
+              </div>
+              <div class="campo-form">
+                <label for="adm-escola-padrao-id">Escola Padrão (ID)</label>
+                <select id="adm-escola-padrao-id"></select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-nota-corte">Nota de corte padrão</label>
+                <input type="number" id="adm-nota-corte" min="0" max="100" step="0.5" value="6.0" inputmode="decimal">
+              </div>
+              <div class="campo-form">
+                <label for="adm-bloqueio-padrao">Novas provas nascem bloqueadas?</label>
+                <select id="adm-bloqueio-padrao">
+                  <option value="SIM">SIM (recomendado)</option>
+                  <option value="NAO">NAO</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-prof-cria-modelo">Professor pode criar próprio modelo?</label>
+                <select id="adm-prof-cria-modelo">
+                  <option value="SIM">SIM</option>
+                  <option value="NAO">NAO</option>
+                </select>
+              </div>
+              <div class="campo-form">
+                <label for="adm-cache-segundos">Tempo de cache (30 a 300 segundos)</label>
+                <input type="number" id="adm-cache-segundos" min="30" max="300" step="10" value="60" inputmode="numeric">
+              </div>
+              <div class="campo-form">
+                <label for="adm-nova-chave-acesso">Nova Chave de acesso (vazio = manter atual)</label>
+                <input type="password" id="adm-nova-chave-acesso" placeholder="Deixe vazio para não alterar" autocomplete="new-password">
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-url-dashboard">Link do Dashboard na Planilha (para o Diretor)</label>
+                <input type="url" id="adm-url-dashboard" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off">
+              </div>
+            </div>
+
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-salvar-config" class="btn btn-sucesso">Salvar Configurações Gerais</button>
+            </div>
+          </div>
+
+          <div class="adm-form-card">
+            <h3 class="subtitulo-admin">Link de Primeiro Acesso para Professores</h3>
+            <p class="dica-suave">
+              Gera um link pronto com o endereço da planilha já configurado (sem incluir a chave de acesso). Envie <strong>somente no grupo interno da escola</strong> — nunca publique em redes sociais ou páginas públicas.
+            </p>
+            <div class="campo-form">
+              <input type="text" id="adm-link-primeiro-acesso" readonly aria-label="Link de primeiro acesso">
+            </div>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-copiar-link-acesso" class="btn btn-primario">Copiar link de primeiro acesso</button>
+            </div>
+          </div>
+        </div>
       </article>
 
       <footer class="credito-rodape no-print">Idealizado por Professor Benílton</footer>
     </section>
-
-    <!-- ====================================================================
-         ABA 2 — GERAR FOLHA (1, 2 OU 4 POR A4 COM LINHAS ZEBRADAS)
-         ==================================================================== -->
-    <section id="aba-folha" class="aba-tela" role="tabpanel" aria-label="Gerar folha de gabarito">
-      <article class="card no-print">
-        <div class="card-cabecalho">
-          <h2>Folha de Gabarito (Papel A4)</h2>
-          <span id="badge-resumo-folha" class="chip-info">10 questões</span>
-        </div>
-
-        <div class="campo-form">
-          <span class="rotulo-grupo">Quantidade de cartões por página A4</span>
-          <div class="grupo-segmentado grupo-3" role="radiogroup" aria-label="Folhas por página">
-            <button type="button" class="btn-segmento ativo" data-modo-folha="1-por-pagina" aria-pressed="true">1 por A4</button>
-            <button type="button" class="btn-segmento" data-modo-folha="2-por-pagina" aria-pressed="false">2 por A4</button>
-            <button type="button" class="btn-segmento" data-modo-folha="4-por-pagina" aria-pressed="false">4 por A4 (2×2)</button>
-          </div>
-        </div>
-
-        <div id="aviso-quatro-por-a4" class="aviso-alerta oculto">
-          <strong>Atenção:</strong> o modo <strong>4 folhas por A4</strong> é recomendado para provas de até <strong>10–12 questões</strong>. Com mais questões, as bolinhas ficam menores para a leitura pela câmera — prefira <strong>1 ou 2 folhas por A4</strong>.
-        </div>
-
-        <div class="acoes-folha">
-          <button type="button" id="btn-imprimir-folha" class="btn btn-primario btn-grande">
-            Imprimir / Salvar PDF
-          </button>
-          <button type="button" id="btn-baixar-png-folha" class="btn btn-secundario btn-grande">
-            Baixar Imagem (PNG)
-          </button>
-        </div>
-
-        <p class="dica-suave">
-          <strong>Dica de impressão:</strong> use papel A4, orientação Retrato. As linhas alternadas ajudam o aluno a não pular questão e os <strong>4 quadrados pretos dos cantos</strong> garantem o alinhamento pela câmera.
-        </p>
-      </article>
-
-      <!-- Folha A4 real (visível na tela e exclusiva na impressão) -->
-      <div id="area-impressao" class="container-preview-a4">
-        <canvas id="canvas-folha-a4" class="canvas-folha-a4" aria-label="Pré-visualização da folha de gabarito em papel A4"></canvas>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         ABA 3 — CORRIGIR (CÂMERA — SELEÇÃO MANUAL DO ALUNO)
-         ==================================================================== -->
-    <section id="aba-corrigir" class="aba-tela no-print" role="tabpanel" aria-label="Corrigir gabarito pela câmera">
-      <!-- Resumo da avaliação sendo corrigida -->
-      <div id="barra-prova-corrigir" class="aviso-info">
-        Corrigindo: <strong id="texto-prova-corrigir">Nenhuma avaliação selecionada</strong>
-      </div>
-
-      <!-- Alerta caso o gabarito oficial esteja incompleto -->
-      <div id="aviso-gabarito-incompleto" class="aviso-alerta oculto">
-        <div>
-          <strong>Gabarito oficial incompleto:</strong> <span id="texto-aviso-gabarito"></span>
-        </div>
-        <button type="button" id="btn-ir-configurar-gabarito" class="btn btn-pequeno btn-secundario">Ver gabarito</button>
-      </div>
-
-      <!-- Seleção Manual do Aluno -->
-      <article class="card">
-        <div class="card-cabecalho">
-          <h2>1. Selecionar Aluno</h2>
-          <span id="badge-aluno-selecionado" class="chip-info">Opcional</span>
-        </div>
-
-        <div class="grid-form">
-          <div class="campo-form campo-cheio">
-            <label for="select-aluno-corrigir">Aluno cadastrado na turma</label>
-            <select id="select-aluno-corrigir">
-              <option value="">— Selecione um aluno da lista —</option>
-            </select>
-          </div>
-
-          <div class="campo-form campo-cheio">
-            <label for="input-aluno-rapido">Ou digite o nome rapidamente</label>
-            <input type="text" id="input-aluno-rapido" placeholder="Ex: Maria Clara (sobrescreve a lista se preenchido)">
-          </div>
-        </div>
-      </article>
-
-      <!-- ETAPA A: CAPTURA (CÂMERA AO VIVO OU FOTO DO CELULAR) -->
-      <article id="etapa-captura" class="card">
-        <div class="card-cabecalho">
-          <h2>2. Capturar Gabarito</h2>
-          <span class="chip-info">Câmera ou foto</span>
-        </div>
-
-        <div id="erro-camera" class="aviso-erro oculto" role="alert"></div>
-
-        <div id="botoes-captura" class="acoes-captura">
-          <button type="button" id="btn-abrir-camera" class="btn btn-primario btn-grande">
-            Abrir Câmera ao Vivo
-          </button>
-
-          <button type="button" id="btn-escolher-foto" class="btn btn-destaque btn-grande">
-            Tirar / Escolher Foto do Celular
-          </button>
-
-          <input type="file" id="input-foto-arquivo" accept="image/*" capture="environment" class="input-arquivo-oculto">
-        </div>
-
-        <div id="box-camera-ao-vivo" class="box-camera oculto">
-          <div class="visor-camera">
-            <video id="video-camera" autoplay playsinline muted></video>
-            <div class="moldura-guia-overlay" aria-hidden="true">
-              <div class="moldura-caixa">
-                <span class="canto-guia canto-tl"></span>
-                <span class="canto-guia canto-tr"></span>
-                <span class="canto-guia canto-br"></span>
-                <span class="canto-guia canto-bl"></span>
-              </div>
-              <p class="moldura-legenda">Encaixe os 4 quadrados pretos nos cantos da moldura</p>
-            </div>
-          </div>
-
-          <div class="acoes-camera-live">
-            <button type="button" id="btn-capturar-foto" class="btn btn-sucesso btn-grande">Capturar Foto</button>
-            <button type="button" id="btn-fechar-camera" class="btn btn-fantasma btn-grande">Cancelar</button>
-          </div>
-        </div>
-
-        <p class="dica-suave">
-          Fotografe a folha em um local bem iluminado, de frente para o papel, garantindo que os <strong>4 quadrados pretos</strong> apareçam inteiros na imagem.
-        </p>
-      </article>
-
-      <!-- ETAPA B: AJUSTE MANUAL DOS 4 CANTOS -->
-      <article id="etapa-ajuste-cantos" class="card oculto">
-        <div class="card-cabecalho">
-          <h2>2. Conferir / Ajustar os 4 Cantos</h2>
-          <button type="button" id="btn-nova-foto-ajuste" class="btn btn-fantasma btn-pequeno">Nova foto</button>
-        </div>
-
-        <div id="status-deteccao-cantos" class="aviso-info"></div>
-
-        <p class="dica-suave">
-          Arraste cada círculo numerado (<strong>1, 2, 3, 4</strong>) até o <strong>centro</strong> de cada quadrado preto nos cantos da folha. Uma lupa aparece automaticamente ao arrastar.
-        </p>
-
-        <div id="wrapper-ajuste-cantos" class="wrapper-canvas-interativo">
-          <canvas id="canvas-ajuste-cantos" class="canvas-interativo"></canvas>
-        </div>
-
-        <div class="acoes-ajuste">
-          <button type="button" id="btn-confirmar-cantos" class="btn btn-primario btn-grande">
-            Alinhar e Ler Gabarito
-          </button>
-          <button type="button" id="btn-redetectar-cantos" class="btn btn-secundario">
-            Detectar Cantos Novamente
-          </button>
-        </div>
-      </article>
-
-      <!-- ETAPA C: CONFERÊNCIA VISUAL E SALVAMENTO -->
-      <article id="etapa-conferencia" class="card oculto">
-        <div class="card-cabecalho">
-          <h2>3. Conferência Visual</h2>
-          <button type="button" id="btn-voltar-cantos" class="btn btn-secundario btn-pequeno">Ajustar cantos</button>
-        </div>
-
-        <div class="painel-nota-ao-vivo">
-          <div class="nota-destaque-bloco">
-            <span class="nota-rotulo">Nota Calculada</span>
-            <strong id="conf-nota-valor" class="nota-valor">0,00</strong>
-          </div>
-          <div class="nota-detalhes-bloco">
-            <p id="conf-aluno-nome" class="conf-aluno-titulo">Aluno sem nome</p>
-            <p id="conf-acertos-resumo" class="conf-acertos-texto">0 de 10 acertos</p>
-            <div class="legenda-cores">
-              <span class="legenda-item"><i class="ponto ponto-verde"></i>Acerto</span>
-              <span class="legenda-item"><i class="ponto ponto-vermelho"></i>Erro</span>
-              <span class="legenda-item"><i class="ponto ponto-amarelo"></i>Branco / Dupla</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="wrapper-conferencia-img">
-          <canvas id="canvas-conferencia" class="canvas-conferencia"></canvas>
-        </div>
-
-        <div class="bloco-revisao-questoes">
-          <h3>Revisar ou corrigir respostas manualmente</h3>
-          <p class="dica-suave">Toque em qualquer alternativa abaixo para corrigir uma leitura antes de salvar. A nota e a imagem atualizam na hora.</p>
-          <div id="lista-conferencia-questoes" class="lista-conferencia"></div>
-        </div>
-
-        <div class="acoes-conferencia-final">
-          <button type="button" id="btn-salvar-nota" class="btn btn-sucesso btn-grande">
-            Confirmar e Salvar Nota
-          </button>
-          <button type="button" id="btn-descartar-leitura" class="btn btn-fantasma">
-            Descartar e Nova Foto
-          </button>
-        </div>
-      </article>
-    </section>
-
-    <!-- ====================================================================
-         ABA 4 — RESULTADOS (FILTRO POR AVALIAÇÃO, ENVIO AUTENTICADO E CSV)
-         ==================================================================== -->
-    <section id="aba-resultados" class="aba-tela no-print" role="tabpanel" aria-label="Resultados salvos">
-      <!-- Filtro por Avaliação -->
-      <article class="card card-compacto">
-        <div class="campo-form">
-          <label for="filtro-resultados-avaliacao">Filtrar resultados por Avaliação</label>
-          <select id="filtro-resultados-avaliacao">
-            <option value="">Todas as avaliações</option>
-          </select>
-        </div>
-      </article>
-
-      <!-- Cartões de Resumo -->
-      <div class="grid-kpis">
-        <div class="kpi-card">
-          <span class="kpi-rotulo">Provas Corrigidas</span>
-          <strong id="res-total" class="kpi-valor">0</strong>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-rotulo">Média</span>
-          <strong id="res-media" class="kpi-valor">—</strong>
-        </div>
-        <div class="kpi-card kpi-verde">
-          <span class="kpi-rotulo">Maior Nota</span>
-          <strong id="res-maior" class="kpi-valor">—</strong>
-        </div>
-        <div class="kpi-card kpi-alerta">
-          <span class="kpi-rotulo">Menor Nota</span>
-          <strong id="res-menor" class="kpi-valor">—</strong>
-        </div>
-      </div>
-
-      <!-- Barra de Ações -->
-      <article class="card">
-        <div class="card-cabecalho">
-          <h2>Provas Salvas no Aparelho</h2>
-          <span id="badge-pendentes-cabecalho" class="chip-info">0 pendentes</span>
-        </div>
-
-        <div id="banner-pendentes-envio" class="banner-pendentes oculto">
-          <span id="texto-pendentes-envio">0 provas pendentes de envio para o Google Planilhas.</span>
-        </div>
-
-        <div class="acoes-resultados">
-          <button type="button" id="btn-enviar-pendentes" class="btn btn-destaque btn-grande">
-            Enviar pendentes para a Planilha
-          </button>
-          <button type="button" id="btn-exportar-csv" class="btn btn-primario btn-grande">
-            Exportar CSV (Excel / Planilhas)
-          </button>
-          <button type="button" id="btn-limpar-resultados" class="btn btn-perigo-suave oculto">
-            Limpar Resultados
-          </button>
-        </div>
-
-        <div id="status-envio-resultados" class="status-sincronizacao oculto" aria-live="polite"></div>
-
-        <p class="dica-suave">
-          As notas ficam salvas no aparelho mesmo sem internet. Quando estiver online, toque em <strong>Enviar pendentes para a Planilha</strong> ou use <strong>Exportar CSV</strong> como backup local.
-        </p>
-
-        <div id="lista-resultados" class="lista-resultados"></div>
-      </article>
-    </section>
   </main>
 
-  <!-- Menu fixo inferior para celular (oculto na impressão) -->
-  <nav class="nav-inferior no-print" aria-label="Navegação principal">
-    <button type="button" class="nav-item ativo" data-ir-aba="configurar" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.03 7.03 0 0 0-1.73-1l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.19.59-1.73 1l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1.01c.54.41 1.12.75 1.73 1l.38 2.65c.05.24.25.41.49.41h4c.24 0 .44-.17.49-.41l.38-2.65c.61-.25 1.19-.59 1.73-1l2.49 1.01a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.66z"/></svg>
-      <span>Configurar</span>
-    </button>
-
-    <button type="button" class="nav-item" data-ir-aba="folha">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/></svg>
-      <span>Gerar Folha</span>
-    </button>
-
-    <button type="button" class="nav-item" data-ir-aba="corrigir">
+  <!-- Menu fixo inferior adaptável ao perfil (oculto na impressão) -->
+  <nav id="nav-inferior" class="nav-inferior no-print" aria-label="Navegação principal">
+    <button type="button" class="nav-item" data-ir-aba="corrigir" data-perfis="Professor,Admin,Local">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
       <span>Corrigir</span>
     </button>
 
-    <button type="button" class="nav-item" data-ir-aba="resultados">
+    <button type="button" class="nav-item" data-ir-aba="painel" data-perfis="Professor,Admin,Local">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      <span>Painel</span>
+    </button>
+
+    <button type="button" class="nav-item oculto" data-ir-aba="gestao" data-perfis="Diretor">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      <span>Painel Gestão</span>
+    </button>
+
+    <button type="button" class="nav-item" data-ir-aba="folha" data-perfis="Professor,Admin,Local">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/></svg>
+      <span>Folha</span>
+    </button>
+
+    <button type="button" class="nav-item" data-ir-aba="resultados" data-perfis="Professor,Diretor,Admin,Local">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
       <span>Resultados</span>
       <em id="badge-nav-resultados" class="nav-badge oculto">0</em>
+    </button>
+
+    <button type="button" class="nav-item ativo" data-ir-aba="configurar" data-perfis="Professor,Admin,Local,Desconectado" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7zm7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.03 7.03 0 0 0-1.73-1l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.19.59-1.73 1l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1.01c.54.41 1.12.75 1.73 1l.38 2.65c.05.24.25.41.49.41h4c.24 0 .44-.17.49-.41l.38-2.65c.61-.25 1.19-.59 1.73-1l2.49 1.01a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.66z"/></svg>
+      <span>Configurar</span>
+    </button>
+
+    <button type="button" class="nav-item oculto" data-ir-aba="admin" data-perfis="Admin">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+      <span>Admin</span>
+    </button>
+
+    <button type="button" class="nav-item oculto" id="btn-nav-sair-diretor" data-perfis="Diretor">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+      <span>Sair</span>
     </button>
   </nav>
 
   <!-- Notificações rápidas (toast) -->
   <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Modal de detalhes do aluno (gabarito questão a questão — oculto na impressão) -->
+  <div id="modal-detalhe-aluno" class="modal-detalhe no-print oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-detalhe-aluno">
+    <div class="modal-detalhe-card">
+      <div class="modal-detalhe-topo">
+        <div>
+          <h2 id="titulo-detalhe-aluno">Aluno</h2>
+          <p id="subtitulo-detalhe-aluno" class="texto-apoio-branco">Turma • Avaliação</p>
+        </div>
+        <button type="button" id="btn-fechar-detalhe-aluno" class="btn-fechar-modal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-detalhe-corpo">
+        <div id="resumo-detalhe-aluno" class="resumo-detalhe-strip"></div>
+        <div id="grade-detalhe-questoes" class="grade-detalhe-questoes"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal de abertura / boas-vindas e créditos (oculto na impressão) -->
   <div id="modal-boas-vindas" class="modal-boas-vindas no-print oculto" role="dialog" aria-modal="true" aria-labelledby="titulo-boas-vindas">

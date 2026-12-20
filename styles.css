@@ -216,6 +216,7 @@ body {
 input[type='text'],
 input[type='number'],
 input[type='url'],
+input[type='search'],
 select,
 textarea {
   width: 100%;
@@ -1121,12 +1122,15 @@ textarea:focus {
   background: #ffffff;
   border-top: 1px solid var(--borda-forte);
   box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
 }
 
 .nav-item {
   position: relative;
+  flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   color: var(--texto-suave);
@@ -1134,12 +1138,15 @@ textarea:focus {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   font-family: inherit;
-  font-size: 0.73rem;
+  font-size: 0.69rem;
   font-weight: 700;
   cursor: pointer;
-  padding: 6px 4px;
+  padding: 6px 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-item svg {
@@ -1668,6 +1675,796 @@ input[type='date'] {
 }
 
 /* ==========================================================================
+   Versão 3 — Login Limpo, Modelos, 3 Passos, Painel Docente e Gestão Diretor
+   ========================================================================== */
+.bloco-tecnico-login {
+  margin-top: 14px;
+}
+
+.bloco-layout-folha {
+  margin-top: 14px;
+}
+
+.orientacao-layout-a4 {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--texto-secundario);
+  background: #f8fafc;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--borda);
+}
+
+.resumo-passo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.passo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--texto-principal);
+  border: 1px solid var(--borda);
+}
+
+.passo-chip strong {
+  color: var(--cor-primaria-escura);
+}
+
+/* Nome grande do aluno na tela de confirmação */
+.banner-aluno-confirmacao {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1e3a5f, #1d4ed8);
+  color: #ffffff;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.banner-aluno-rotulo {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.banner-aluno-nome-grande {
+  display: block;
+  margin: 4px 0 2px;
+  font-size: 1.48rem;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.banner-aluno-prova {
+  display: block;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Lista de Modelos de Gabarito */
+.lista-modelos-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.item-modelo-ui {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--borda);
+  background: #f8fafc;
+}
+
+.item-modelo-ui.ativo {
+  border-color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+}
+
+.item-modelo-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.item-modelo-info strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--texto-principal);
+}
+
+.item-modelo-info small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+}
+
+.item-modelo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Painel Docente e Gestão Diretor */
+.chip-diretor {
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  white-space: nowrap;
+}
+
+.badge-usuario-app.diretor {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.kpi-valor-menor {
+  font-size: 1.18rem !important;
+}
+
+.acoes-gestao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.acoes-gestao-topo .btn {
+  flex: 1 1 150px;
+}
+
+.btn.btn-desabilitado {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+.grid-filtros-painel,
+.grid-filtros-gestao {
+  margin-top: 6px;
+}
+
+.campo-busca-painel {
+  margin-bottom: 12px;
+}
+
+/* Gráfico 1: Colunas verticais (Distribuição de Notas em 4 Faixas) */
+.grafico-colunas-box {
+  width: 100%;
+}
+
+.grafico-colunas-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  align-items: end;
+  height: 195px;
+  padding: 14px 8px 6px;
+  background: #f8fafc;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+
+.coluna-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 6px;
+}
+
+.coluna-valor {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--texto-principal);
+}
+
+.coluna-trilho {
+  width: 100%;
+  max-width: 58px;
+  height: 118px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.coluna-barra {
+  width: 100%;
+  border-radius: 8px 8px 0 0;
+  transition: height 0.25s ease;
+}
+
+.coluna-barra.faixa-0 { background: #ef4444; }
+.coluna-barra.faixa-1 { background: #f59e0b; }
+.coluna-barra.faixa-2 { background: #2563eb; }
+.coluna-barra.faixa-3 { background: #10b981; }
+
+.coluna-rotulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--texto-secundario);
+  text-align: center;
+  line-height: 1.15;
+}
+
+/* Gráfico 2: Barras horizontais (% Acerto por Questão, Média por Turma/Disciplina) */
+.grafico-barras-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.barra-h-linha {
+  display: grid;
+  grid-template-columns: minmax(74px, 138px) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+}
+
+.barra-h-linha.compacta {
+  grid-template-columns: 44px 1fr 56px;
+}
+
+.barra-h-rotulo {
+  font-weight: 700;
+  color: var(--texto-principal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barra-h-trilho {
+  height: 14px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.barra-h-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.barra-h-fill.verde { background: #10b981; }
+.barra-h-fill.ambar { background: #f59e0b; }
+.barra-h-fill.vermelho { background: #ef4444; }
+.barra-h-fill.azul { background: #2563eb; }
+.barra-h-fill.indigo { background: #4f46e5; }
+.barra-h-fill.cinza { background: #94a3b8; }
+
+.barra-h-valor {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--texto-principal);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Cobertura de Lançamentos (Diretor) */
+.lista-cobertura-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-cobertura {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: #f8fafc;
+}
+
+.item-cobertura-info strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--texto-principal);
+}
+
+.item-cobertura-info small {
+  color: var(--texto-secundario);
+  font-size: 0.78rem;
+}
+
+.selo-cobertura {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.selo-cobertura.ok {
+  background: var(--cor-sucesso-suave);
+  color: #166534;
+}
+
+.selo-cobertura.pendente {
+  background: var(--cor-alerta-suave);
+  color: #92400e;
+}
+
+.selo-cobertura.zero {
+  background: var(--cor-erro-suave);
+  color: #991b1b;
+}
+
+/* Lista clicável de alunos no Painel Docente e Gestão */
+.lista-painel-alunos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-painel-aluno {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--borda);
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.item-painel-aluno:hover {
+  border-color: var(--cor-primaria);
+  background: #f8fafc;
+}
+
+.item-painel-aluno-esq {
+  min-width: 0;
+  flex: 1;
+}
+
+.item-painel-aluno-nome {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--texto-principal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-painel-aluno-meta {
+  margin: 2px 0 6px;
+  font-size: 0.78rem;
+  color: var(--texto-secundario);
+}
+
+.mini-barra-trilho {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.mini-barra-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.item-painel-aluno-nota {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.item-painel-aluno-nota strong {
+  display: block;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--cor-primaria);
+}
+
+.item-painel-aluno-nota span {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--texto-secundario);
+}
+
+/* Modal de Detalhes Questão a Questão do Aluno */
+.modal-detalhe {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+@media (min-width: 600px) {
+  .modal-detalhe {
+    align-items: center;
+  }
+}
+
+.modal-detalhe-card {
+  width: min(100%, 540px);
+  max-height: 86dvh;
+  background: #ffffff;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+}
+
+.modal-detalhe-topo {
+  background: linear-gradient(135deg, #1e3a5f, #1d4ed8);
+  color: #ffffff;
+  padding: 16px 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-detalhe-topo h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.texto-apoio-branco {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.btn-fechar-modal {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal-detalhe-corpo {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resumo-detalhe-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.resumo-detalhe-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--borda);
+  text-align: center;
+}
+
+.resumo-detalhe-box span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+}
+
+.resumo-detalhe-box strong {
+  font-size: 1.02rem;
+  color: var(--texto-principal);
+}
+
+.grade-detalhe-questoes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+@media (min-width: 480px) {
+  .grade-detalhe-questoes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.linha-detalhe-q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  font-size: 0.84rem;
+}
+
+.linha-detalhe-q.acerto {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.linha-detalhe-q.erro {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.linha-detalhe-q.alerta {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+/* ==========================================================================
+   Etapa 2B — Painel Admin Completo V3 (Mobile + Notebook)
+   ========================================================================== */
+@media (min-width: 980px) {
+  .conteudo-principal,
+  .topo-conteudo {
+    max-width: 980px;
+  }
+}
+
+.adm-subnav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--borda);
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 760px) {
+  .adm-subnav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.adm-tab-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--borda-forte);
+  background: #ffffff;
+  color: var(--texto-secundario);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.adm-tab-btn.ativo {
+  background: #1e3a5f;
+  border-color: #1e3a5f;
+  color: #ffffff;
+}
+
+.adm-mini-badge {
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.adm-secao {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm-secao.ativa {
+  display: flex;
+}
+
+.adm-toolbar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .adm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .adm-toolbar input[type='search'] {
+    flex: 1 1 200px;
+    min-height: 40px;
+  }
+  .adm-toolbar select {
+    flex: 0 1 165px;
+    min-height: 40px;
+  }
+  .adm-toolbar .btn {
+    min-height: 40px;
+  }
+}
+
+.adm-form-card {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1.5px solid #bfdbfe;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm-check-pend {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.grupo-checks-admin {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--borda-forte);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.check-pill-admin {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--texto-principal);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+
+.check-pill-admin:hover {
+  background: #f1f5f9;
+}
+
+.check-pill-admin input {
+  width: 17px;
+  height: 17px;
+  min-height: auto;
+  margin: 0;
+  accent-color: var(--cor-primaria);
+}
+
+.item-admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--borda);
+  background: #ffffff;
+}
+
+@media (min-width: 680px) {
+  .item-admin-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.item-admin-card.inativo {
+  opacity: 0.72;
+  background: #f8fafc;
+}
+
+.item-admin-card.alerta-pendente {
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+
+.item-admin-card-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.item-admin-card-titulo {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--texto-principal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-admin-card-meta {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: var(--texto-secundario);
+  word-break: break-word;
+}
+
+.item-admin-card-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.selo-adm {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.selo-adm.ativo { background: var(--cor-sucesso-suave); color: #166534; }
+.selo-adm.inativo { background: #e2e8f0; color: #475569; }
+.selo-adm.admin { background: #e0e7ff; color: #3730a3; }
+.selo-adm.diretor { background: #fef3c7; color: #92400e; }
+.selo-adm.prof { background: #e0f2fe; color: #075985; }
+.selo-adm.bloqueada { background: var(--cor-erro-suave); color: #991b1b; }
+.selo-adm.alerta { background: var(--cor-alerta-suave); color: #92400e; }
+
+/* ==========================================================================
    Estilos de Impressão A4 (oculta todo o aplicativo e imprime só a folha)
    ========================================================================== */
 @page {
@@ -1688,6 +2485,8 @@ input[type='date'] {
   .no-print,
   #modal-boas-vindas,
   .modal-boas-vindas,
+  #modal-detalhe-aluno,
+  .modal-detalhe,
   .credito-rodape {
     display: none !important;
   }

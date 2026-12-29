@@ -18,6 +18,8 @@
   // 1. ARMAZENAMENTO OFFLINE (localStorage) — COMPATÍVEL COM V1, V2 E V3
   // ============================================================================
 
+  const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwNYsKkAaJEB9yyn4nbYoCPEIFJYOXJuHGez5_A2Zjt9uc76tuATCFCwMKKey4zN_6FlQ/exec";
+
   const CHAVES_STORAGE = {
     CONFIG: 'gabarito_facil_config_v1',
     ALUNOS: 'gabarito_facil_alunos_v1',
@@ -48,7 +50,7 @@
     numQuestoes: 10,
     numAlternativas: 4,
     notaMaxima: 10.0,
-    urlAppsScript: '',
+    urlAppsScript: DEFAULT_API_URL,
     chaveAcesso: '',
     autoAtualizarPlanilha: true,
     ultimaSincronizacao: '',
@@ -102,7 +104,10 @@
       numQuestoes: Math.max(5, Math.min(30, parseInt(parsed.numQuestoes, 10) || 10)),
       numAlternativas: parseInt(parsed.numAlternativas, 10) === 5 ? 5 : 4,
       notaMaxima: Math.max(0.5, converterNumLocal(parsed.notaMaxima, 10.0)),
-      urlAppsScript: typeof parsed.urlAppsScript === 'string' ? parsed.urlAppsScript.trim() : '',
+      urlAppsScript:
+        typeof parsed.urlAppsScript === 'string' && parsed.urlAppsScript.trim()
+          ? parsed.urlAppsScript.trim()
+          : DEFAULT_API_URL,
       chaveAcesso: typeof parsed.chaveAcesso === 'string' ? parsed.chaveAcesso.trim() : '',
       autoAtualizarPlanilha:
         typeof parsed.autoAtualizarPlanilha === 'boolean' ? parsed.autoAtualizarPlanilha : true,
@@ -126,7 +131,7 @@
       numQuestoes: Math.max(5, Math.min(30, parseInt(config.numQuestoes, 10) || 10)),
       numAlternativas: parseInt(config.numAlternativas, 10) === 5 ? 5 : 4,
       notaMaxima: Math.max(0.5, converterNumLocal(config.notaMaxima, 10.0)),
-      urlAppsScript: String(config.urlAppsScript || '').trim(),
+      urlAppsScript: String(config.urlAppsScript || '').trim() || DEFAULT_API_URL,
       chaveAcesso: String(config.chaveAcesso || '').trim(),
       autoAtualizarPlanilha:
         typeof config.autoAtualizarPlanilha === 'boolean' ? config.autoAtualizarPlanilha : true,
@@ -744,7 +749,7 @@
     if (!url) {
       return {
         ok: false,
-        erro: 'Informe a URL do Google Apps Script (terminada em /exec) em "Configuração inicial (técnico)".'
+        erro: 'Informe a URL do Google Apps Script (terminada em /exec) no Painel Admin.'
       };
     }
     try {
@@ -981,98 +986,49 @@
     renderizarTudo();
   }
 
-  async function carregarListaProfessoresLogin(opcoes) {
-    const silencioso = Boolean(opcoes && opcoes.silencioso);
-    if (estado.sincronizando) return;
-
-    const urlInput = document.getElementById('cfg-url-apps-script').value.trim() || estado.config.urlAppsScript;
-    const chaveInput = document.getElementById('cfg-chave-acesso').value.trim();
-    estado.config = salvarConfig({
-      ...estado.config,
-      urlAppsScript: urlInput,
-      chaveAcesso: chaveInput
-    });
-
-    const val = validarUrlAppsScript(urlInput);
-    if (!val.ok) {
-      if (!silencioso) {
-        definirStatusConfig(val.erro, 'erro');
-        mostrarToast(val.erro, 'erro');
-      }
-      return;
-    }
-    if (!navigator.onLine) {
-      if (!silencioso) {
-        definirStatusConfig('Sem internet. Se já entrou antes, selecione seu nome salvo no celular.', '');
-      }
-      return;
-    }
-
-    estado.sincronizando = true;
-    if (!silencioso) definirStatusConfig('Carregando lista de usuários...', 'carregando');
-    try {
-      const dados = await requisicaoGetPlanilha(val.url, {
-        acao: 'listarProfessores',
-        token: chaveInput
-      });
-      if (dados.escola) {
-        estado.config = salvarConfig({ ...estado.config, escola: dados.escola });
-      }
-      if (Array.isArray(dados.escolas)) {
-        estado.escolas = dados.escolas;
-        salvarListaCache(CHAVES_STORAGE.ESCOLAS, estado.escolas);
-      }
-      estado.professores = Array.isArray(dados.professores) ? dados.professores : [];
-      salvarListaCache(CHAVES_STORAGE.PROFESSORES_CACHE, estado.professores);
-      renderizarCamposLoginEscolasEProfessores();
-
-      const detLogin = document.getElementById('detalhes-conexao-login');
-      if (detLogin) detLogin.open = false;
-
-      definirStatusConfig(
-        `${estado.professores.length} usuário(s) pronto(s). Escolha seu nome, digite o PIN e toque em Entrar.`,
-        'sucesso'
-      );
-      if (!silencioso) mostrarToast('Lista de usuários atualizada!', 'sucesso');
-    } catch (erro) {
-      const msg = traduzirErroRede(erro);
-      if (!silencioso) {
-        definirStatusConfig(msg, 'erro');
-        mostrarToast(msg, 'erro');
-      }
-    } finally {
-      estado.sincronizando = false;
-    }
-  }
-
   async function fazerLogin() {
     if (estado.sincronizando) return;
-    const urlInput = document.getElementById('cfg-url-apps-script').value.trim() || estado.config.urlAppsScript;
-    const chaveInput = document.getElementById('cfg-chave-acesso').value.trim();
-    estado.config = salvarConfig({
-      ...estado.config,
-      urlAppsScript: urlInput,
-      chaveAcesso: chaveInput
-    });
+    const urlApi = String(estado.config.urlAppsScript || '').trim() || DEFAULT_API_URL;
+    const chaveInput = String(estado.config.chaveAcesso || '').trim();
+    if (estado.config.urlAppsScript !== urlApi) {
+      estado.config = salvarConfig({
+        ...estado.config,
+        urlAppsScript: urlApi
+      });
+    }
 
-    const val = validarUrlAppsScript(urlInput);
+    const val = validarUrlAppsScript(urlApi);
     if (!val.ok) {
-      document.getElementById('detalhes-conexao-login').open = true;
       definirStatusConfig(val.erro, 'erro');
       mostrarToast(val.erro, 'erro');
       return;
     }
 
-    const idManual = document.getElementById('login-input-id-manual').value.trim();
-    const idSelect = document.getElementById('login-select-professor').value.trim();
-    const professorId = idManual || idSelect;
-    const pin = document.getElementById('login-input-pin').value.trim();
+    const inpLogin = document.getElementById('login-input-id');
+    const inpPin = document.getElementById('login-input-pin');
+    const loginDigitado = inpLogin ? inpLogin.value.trim() : '';
+    const pin = inpPin ? inpPin.value.trim() : '';
 
-    if (!professorId || !pin) {
-      const msg = 'Selecione seu nome e digite seu PIN para entrar.';
+    if (!loginDigitado || !pin) {
+      const msg = 'Digite seu Login/ID e seu PIN para entrar.';
       definirStatusConfig(msg, 'erro');
       mostrarToast(msg, 'erro');
       return;
+    }
+
+    // Usa o Login/ID digitado; se coincidir exatamente com um nome salvo em cache, converte para o ID
+    let professorId = loginDigitado;
+    const loginUpper = loginDigitado.toUpperCase();
+    const matchId = estado.professores.find(
+      (p) => String(p.professorId || '').trim().toUpperCase() === loginUpper
+    );
+    if (!matchId) {
+      const matchNome = estado.professores.find(
+        (p) => String(p.nome || '').trim().toUpperCase() === loginUpper
+      );
+      if (matchNome && matchNome.professorId) {
+        professorId = matchNome.professorId;
+      }
     }
 
     if (!navigator.onLine) {
@@ -1090,8 +1046,8 @@
         pin,
         token: chaveInput
       });
-      document.getElementById('login-input-pin').value = '';
-      document.getElementById('login-input-id-manual').value = '';
+      if (inpPin) inpPin.value = '';
+      if (inpLogin) inpLogin.value = '';
       aplicarDadosRecebidosDaPlanilha(dados, pin);
 
       definirStatusConfig(
@@ -1198,7 +1154,7 @@
     atualizarNavegacaoPorPerfil();
     trocarAba('configurar');
     renderizarTudo();
-    definirStatusConfig('Sessão encerrada. Escolha seu nome e digite o PIN para entrar.', '');
+    definirStatusConfig('Sessão encerrada. Digite seu Login/ID e PIN para entrar.', '');
     abrirModalBoasVindas();
   }
 
@@ -1943,7 +1899,7 @@
     } else if (estado.sessao) {
       elSub.textContent = estado.config.escola || 'Pronto para começar';
     } else {
-      elSub.textContent = 'Entre com seu usuário e PIN para começar';
+      elSub.textContent = 'Entre com seu Login/ID e PIN para começar';
     }
 
     const badgeUser = document.getElementById('badge-usuario-ativo');
@@ -1976,53 +1932,8 @@
     }
   }
 
-  function renderizarCamposLoginEscolasEProfessores() {
-    const campoEsc = document.getElementById('campo-login-escola');
-    const selEsc = document.getElementById('login-select-escola');
-    const escolasAtivas = estado.escolas.filter((e) => e.ativa !== 'NAO');
-
-    if (escolasAtivas.length > 1) {
-      campoEsc.classList.remove('oculto');
-      const antEsc = selEsc.value;
-      selEsc.innerHTML =
-        '<option value="">Todas as escolas</option>' +
-        escolasAtivas
-          .map((e) => `<option value="${escaparHtml(e.escolaId)}">${escaparHtml(e.nomeEscola)}</option>`)
-          .join('');
-      if (antEsc) selEsc.value = antEsc;
-    } else {
-      campoEsc.classList.add('oculto');
-      selEsc.value = '';
-    }
-
-    const escFiltro = selEsc.value;
-    const select = document.getElementById('login-select-professor');
-    const anterior = select.value;
-    const opcoes = ['<option value="">— Selecione seu nome —</option>'];
-
-    estado.professores
-      .filter((p) => p.ativo !== 'NAO')
-      .filter((p) => {
-        if (!escFiltro) return true;
-        const ids = String(p.escolaIds || 'TODAS').toUpperCase();
-        return ids === 'TODAS' || ids.split(',').map((s) => s.trim()).includes(escFiltro.toUpperCase());
-      })
-      .forEach((p) => {
-        const desc = p.disciplina ? `${p.nome} — ${p.disciplina}` : p.nome;
-        opcoes.push(`<option value="${escaparHtml(p.professorId)}">${escaparHtml(desc)}</option>`);
-      });
-
-    select.innerHTML = opcoes.join('');
-    if (anterior) select.value = anterior;
-  }
-
   function renderizarCardAcesso() {
-    document.getElementById('cfg-url-apps-script').value = estado.config.urlAppsScript;
-    document.getElementById('cfg-chave-acesso').value = estado.config.chaveAcesso;
-    document.getElementById('cfg-url-sessao').value = estado.config.urlAppsScript;
-    document.getElementById('cfg-chave-sessao').value = estado.config.chaveAcesso;
     document.getElementById('cfg-auto-atualizar').checked = estado.config.autoAtualizarPlanilha;
-    renderizarCamposLoginEscolasEProfessores();
 
     const logado = Boolean(estado.sessao);
     const areaLogin = document.getElementById('area-login');
@@ -2044,8 +1955,7 @@
       areaSessao.classList.add('oculto');
       badgePapel.textContent = 'Entrar';
       tituloAcesso.textContent = estado.config.escola ? estado.config.escola : 'Entrar no Gabarito Fácil';
-      subAcesso.textContent = 'Selecione seu nome e digite seu PIN';
-      document.getElementById('detalhes-conexao-login').open = !estado.config.urlAppsScript;
+      subAcesso.textContent = 'Digite seu Login/ID e PIN';
     } else {
       areaLogin.classList.add('oculto');
       areaSessao.classList.remove('oculto');
@@ -3027,9 +2937,9 @@
       .join('');
   }
 
-  // 9. Configurações Gerais + Link de Primeiro Acesso
+  // 9. Configurações Gerais + Conexão da API + Link de Primeiro Acesso
   function montarLinkPrimeiroAcesso() {
-    const urlApi = String(estado.config.urlAppsScript || '').trim();
+    const urlApi = String(estado.config.urlAppsScript || DEFAULT_API_URL).trim();
     if (!urlApi) return '';
     const baseApp = window.location.origin + window.location.pathname;
     return `${baseApp}?api=${encodeURIComponent(urlApi)}`;
@@ -3043,6 +2953,10 @@
     document.getElementById('adm-prof-cria-modelo').value = estado.config.professorPodeCriarModelo || 'SIM';
     document.getElementById('adm-cache-segundos').value = estado.config.cacheSegundos || 60;
     document.getElementById('adm-url-dashboard').value = estado.config.urlDashboardVisual || '';
+    const inpUrlApi = document.getElementById('adm-url-apps-script');
+    if (inpUrlApi) inpUrlApi.value = estado.config.urlAppsScript || DEFAULT_API_URL;
+    const inpChaveLocal = document.getElementById('adm-chave-acesso-local');
+    if (inpChaveLocal) inpChaveLocal.value = estado.config.chaveAcesso || '';
     document.getElementById('adm-link-primeiro-acesso').value =
       montarLinkPrimeiroAcesso() || 'Salve a URL /exec do Apps Script primeiro.';
   }
@@ -3318,8 +3232,43 @@
     });
     document.getElementById('btn-adm-salvar-avaliacao').addEventListener('click', adminSalvarAvaliacaoEGabarito);
 
-    // --- 9. Configurações Gerais + Copiar Link de Primeiro Acesso ---
+    // --- 9. Configurações Gerais + Conexão da API (/exec) + Copiar Link de Primeiro Acesso ---
     document.getElementById('btn-adm-salvar-config').addEventListener('click', adminSalvarConfigGlobal);
+
+    document.getElementById('btn-adm-mostrar-chave-local').addEventListener('click', (e) => {
+      const inp = document.getElementById('adm-chave-acesso-local');
+      const mostrando = inp.type === 'text';
+      inp.type = mostrando ? 'password' : 'text';
+      e.currentTarget.textContent = mostrando ? 'Mostrar' : 'Ocultar';
+      e.currentTarget.setAttribute('aria-pressed', String(!mostrando));
+    });
+
+    document.getElementById('btn-adm-salvar-api-url').addEventListener('click', () => {
+      const urlNova = document.getElementById('adm-url-apps-script').value.trim();
+      const chaveLocal = document.getElementById('adm-chave-acesso-local').value.trim();
+      const val = validarUrlAppsScript(urlNova);
+      if (!val.ok) {
+        mostrarToast(val.erro, 'erro');
+        return;
+      }
+      estado.config = salvarConfig({
+        ...estado.config,
+        urlAppsScript: val.url,
+        chaveAcesso: chaveLocal
+      });
+      renderizarAdminConfig();
+      mostrarToast('URL da API salva neste aparelho!', 'sucesso');
+    });
+
+    document.getElementById('btn-adm-restaurar-api-url').addEventListener('click', () => {
+      estado.config = salvarConfig({
+        ...estado.config,
+        urlAppsScript: DEFAULT_API_URL
+      });
+      renderizarAdminConfig();
+      mostrarToast('URL padrão da API restaurada!', 'sucesso');
+    });
+
     document.getElementById('btn-adm-copiar-link-acesso').addEventListener('click', async () => {
       const link = montarLinkPrimeiroAcesso();
       if (!link) {
@@ -5395,24 +5344,20 @@
     });
 
     // Acesso / Login / Sessão
-    document.getElementById('login-select-escola').addEventListener('change', renderizarCamposLoginEscolasEProfessores);
-
-    document.getElementById('btn-mostrar-chave').addEventListener('click', (e) => {
-      const inp = document.getElementById('cfg-chave-acesso');
-      const mostrando = inp.type === 'text';
-      inp.type = mostrando ? 'password' : 'text';
-      e.currentTarget.textContent = mostrando ? 'Mostrar' : 'Ocultar';
-      e.currentTarget.setAttribute('aria-pressed', String(!mostrando));
-    });
-
-    document.getElementById('btn-carregar-professores').addEventListener('click', () => {
-      carregarListaProfessoresLogin({ silencioso: false });
-    });
     document.getElementById('btn-fazer-login').addEventListener('click', fazerLogin);
+    document.getElementById('login-input-id').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const inpPin = document.getElementById('login-input-pin');
+        if (inpPin && !inpPin.value.trim()) {
+          inpPin.focus();
+        } else {
+          fazerLogin();
+        }
+      }
+    });
     document.getElementById('login-input-pin').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') fazerLogin();
     });
-    document.getElementById('btn-modo-local').addEventListener('click', entrarModoLocal);
     document.getElementById('btn-sair-sessao').addEventListener('click', sairSessao);
     document.getElementById('btn-trocar-usuario-topo').addEventListener('click', sairSessao);
     document.getElementById('btn-puxar-planilha').addEventListener('click', () => {
@@ -5421,16 +5366,6 @@
 
     document.getElementById('cfg-auto-atualizar').addEventListener('change', (e) => {
       estado.config = salvarConfig({ ...estado.config, autoAtualizarPlanilha: e.target.checked });
-    });
-
-    document.getElementById('cfg-url-sessao').addEventListener('input', (e) => {
-      estado.config = salvarConfig({ ...estado.config, urlAppsScript: e.target.value });
-      document.getElementById('cfg-url-apps-script').value = e.target.value;
-    });
-
-    document.getElementById('cfg-chave-sessao').addEventListener('input', (e) => {
-      estado.config = salvarConfig({ ...estado.config, chaveAcesso: e.target.value });
-      document.getElementById('cfg-chave-acesso').value = e.target.value;
     });
 
     // Filtros e Seletor de Avaliação Ativa (Configurar)
@@ -5825,7 +5760,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    const configViaApi = processarParametroApiNaUrl();
+    processarParametroApiNaUrl();
     garantirAvaliacaoLocalSeNecessario();
     atualizarIndicadorConexao();
     inicializarEventos();
@@ -5843,11 +5778,6 @@
     trocarAba(estado.abaAtual);
     registrarServiceWorker();
     abrirModalBoasVindas();
-
-    // Carrega lista pública de usuários automaticamente se URL já estiver salva e não houver sessão
-    if (!estado.sessao && estado.config.urlAppsScript && navigator.onLine) {
-      carregarListaProfessoresLogin({ silencioso: !configViaApi });
-    }
 
     if (estado.sessao && !ehModoLocal() && estado.config.ultimaSincronizacao) {
       definirStatusConfig(

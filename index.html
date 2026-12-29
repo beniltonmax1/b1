@@ -21,7 +21,7 @@
         <img src="./icon.svg" alt="" class="logo-app" width="34" height="34">
         <div class="marca-textos">
           <h1 class="titulo-app">Gabarito Fácil</h1>
-          <p id="subtitulo-prova-ativa" class="subtitulo-app">Entre com seu usuário e PIN para começar</p>
+          <p id="subtitulo-prova-ativa" class="subtitulo-app">Entre com seu Login/ID e PIN para começar</p>
         </div>
       </div>
 
@@ -653,7 +653,7 @@
         <div class="card-cabecalho">
           <div>
             <h2 id="titulo-card-acesso">Entrar no Gabarito Fácil</h2>
-            <p id="subtitulo-acesso" class="texto-apoio">Escolha seu nome e digite seu PIN</p>
+            <p id="subtitulo-acesso" class="texto-apoio">Digite seu Login/ID e PIN</p>
           </div>
           <span id="badge-papel-acesso" class="chip-info">Desconectado</span>
         </div>
@@ -661,18 +661,9 @@
         <!-- Formulário de Login (quando não autenticado) -->
         <div id="area-login">
           <div class="grid-form bloco-login-campos">
-            <div id="campo-login-escola" class="campo-form campo-cheio oculto">
-              <label for="login-select-escola">Escola</label>
-              <select id="login-select-escola">
-                <option value="">Todas as escolas</option>
-              </select>
-            </div>
-
             <div class="campo-form campo-cheio">
-              <label for="login-select-professor">Usuário</label>
-              <select id="login-select-professor">
-                <option value="">— Selecione seu nome —</option>
-              </select>
+              <label for="login-input-id">Login / ID</label>
+              <input type="text" id="login-input-id" placeholder="Digite seu Login ou ID (ex.: PROF01, DIR01, ADMIN)" autocomplete="username" autocapitalize="characters">
             </div>
 
             <div class="campo-form campo-cheio">
@@ -686,38 +677,6 @@
               Entrar
             </button>
           </div>
-
-          <!-- Configurações técnicas recolhidas quando a URL /exec já estiver salva -->
-          <details id="detalhes-conexao-login" class="bloco-integracao bloco-tecnico-login">
-            <summary>Configuração inicial (técnico)</summary>
-            <div class="bloco-integracao-conteudo">
-              <div class="campo-form">
-                <label for="cfg-url-apps-script">URL do Google Apps Script (termina em /exec)</label>
-                <input type="url" id="cfg-url-apps-script" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
-              </div>
-
-              <div class="campo-form">
-                <label for="cfg-chave-acesso">Chave de acesso global (opcional)</label>
-                <div class="linha-senha">
-                  <input type="password" id="cfg-chave-acesso" placeholder="Deixe em branco se não usar senha global" autocomplete="off">
-                  <button type="button" id="btn-mostrar-chave" class="btn btn-fantasma btn-pequeno" aria-pressed="false">Mostrar</button>
-                </div>
-              </div>
-
-              <div class="campo-form">
-                <label for="login-input-id-manual">ID manual (opcional — ex.: ADMIN, DIR01, PROF01)</label>
-                <input type="text" id="login-input-id-manual" placeholder="Use apenas se seu nome não aparecer na lista" autocomplete="username">
-              </div>
-
-              <button type="button" id="btn-carregar-professores" class="btn btn-secundario btn-cheio">
-                Atualizar lista de usuários
-              </button>
-
-              <button type="button" id="btn-modo-local" class="btn btn-fantasma btn-cheio">
-                Usar sem planilha (somente neste celular)
-              </button>
-            </div>
-          </details>
 
           <p class="credito-rodape credito-rodape-login no-print">Idealizado por Professor Benílton</p>
         </div>
@@ -742,24 +701,10 @@
               Atualizar dados
             </button>
           </div>
-
-          <details id="detalhes-conexao-sessao" class="bloco-integracao bloco-conexao-compacto">
-            <summary>Configuração inicial (técnico)</summary>
-            <div class="bloco-integracao-conteudo">
-              <div class="campo-form">
-                <label for="cfg-url-sessao">URL do Google Apps Script (/exec)</label>
-                <input type="url" id="cfg-url-sessao" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
-              </div>
-              <div class="campo-form">
-                <label for="cfg-chave-sessao">Chave de acesso global (opcional)</label>
-                <input type="password" id="cfg-chave-sessao" placeholder="Deixe em branco se não usar" autocomplete="off">
-              </div>
-            </div>
-          </details>
         </div>
 
         <div id="status-sincronizacao-config" class="status-sincronizacao" aria-live="polite">
-          Escolha seu usuário e digite o PIN para entrar.
+          Digite seu Login/ID e PIN para entrar.
         </div>
       </article>
 
@@ -1606,6 +1551,30 @@
 
             <div class="acoes-linha-admin">
               <button type="button" id="btn-adm-salvar-config" class="btn btn-sucesso">Salvar Configurações Gerais</button>
+            </div>
+          </div>
+
+          <div class="adm-form-card">
+            <h3 class="subtitulo-admin">Conexão da API (Google Apps Script /exec)</h3>
+            <p class="dica-suave">
+              O aplicativo já usa automaticamente a URL padrão da escola. Altere aqui apenas se publicar uma nova implantação do Apps Script.
+            </p>
+            <div class="grid-form">
+              <div class="campo-form campo-cheio">
+                <label for="adm-url-apps-script">URL do Google Apps Script (termina em /exec)</label>
+                <input type="url" id="adm-url-apps-script" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+              </div>
+              <div class="campo-form campo-cheio">
+                <label for="adm-chave-acesso-local">Chave de acesso global neste aparelho (opcional)</label>
+                <div class="linha-senha">
+                  <input type="password" id="adm-chave-acesso-local" placeholder="Deixe em branco se não usar senha global" autocomplete="off">
+                  <button type="button" id="btn-adm-mostrar-chave-local" class="btn btn-fantasma btn-pequeno" aria-pressed="false">Mostrar</button>
+                </div>
+              </div>
+            </div>
+            <div class="acoes-linha-admin">
+              <button type="button" id="btn-adm-salvar-api-url" class="btn btn-primario">Salvar URL da API</button>
+              <button type="button" id="btn-adm-restaurar-api-url" class="btn btn-fantasma">Restaurar URL padrão</button>
             </div>
           </div>
 
